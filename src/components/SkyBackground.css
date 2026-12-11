@@ -1,0 +1,32 @@
+.sky {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background: var(--color-night);
+}
+.sky__layer {
+  position: absolute;
+  inset: 0;
+}
+.sky__glow {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(80px);
+  opacity: 0.35;
+  will-change: transform;
+}
+.sky__glow--a {
+  width: 60vmax;
+  height: 60vmax;
+  top: -20vmax;
+  right: -15vmax;
+}
+.sky__glow--b {
+  width: 50vmax;
+  height: 50vmax;
+  bottom: -25vmax;
+  left: -20vmax;
+  background: #ffffff;
+  opacity: 0.15;
+}

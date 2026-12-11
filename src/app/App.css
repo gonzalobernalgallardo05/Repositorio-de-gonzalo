@@ -1,0 +1,89 @@
+.app {
+  width: min(100%, 480px);
+  margin: 0 auto;
+  padding: calc(var(--space-5) + env(safe-area-inset-top)) var(--space-3)
+    calc(var(--space-5) + env(safe-area-inset-bottom));
+  display: grid;
+  gap: var(--space-3);
+}
+
+.hero {
+  text-align: center;
+  padding-block: var(--space-5);
+}
+.hero p {
+  margin: 0;
+}
+.hero__place {
+  font-size: 1.1rem;
+  font-weight: 600;
+  opacity: 0.9;
+}
+.hero__temp {
+  font-size: clamp(5rem, 28vw, 8rem);
+  font-weight: 200;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+.hero__unit {
+  font-weight: 200;
+}
+.hero__label {
+  font-size: 1.25rem;
+  font-weight: 500;
+}
+.hero__note {
+  margin-top: var(--space-2) !important;
+  font-size: 0.75rem;
+  opacity: 0.65;
+}
+
+.section-title {
+  margin: 0 0 var(--space-3);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.8;
+}
+.muted {
+  margin: 0;
+  opacity: 0.8;
+  line-height: 1.5;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.chip {
+  position: relative;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-pill);
+  padding: 8px 16px;
+  background: transparent;
+  cursor: pointer;
+}
+.chip__bg {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--sky-accent);
+  opacity: 0.55;
+}
+.chip__text {
+  position: relative;
+}
+
+.toggle {
+  margin-top: var(--space-3);
+  width: 100%;
+  border: 0;
+  border-radius: var(--radius-md);
+  padding: 12px;
+  background: var(--glass-bg);
+  font-weight: 600;
+  cursor: pointer;
+}
