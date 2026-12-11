@@ -1,18 +1,24 @@
-import { motion } from 'motion/react'
-import { useEffect, useState } from 'react'
-import { pressable, stagger } from '@/animations'
+import { AnimatePresence, motion } from 'motion/react'
+import { useEffect, useMemo } from 'react'
+import { fadeUp, pressable, stagger } from '@/animations'
 import { AnimatedNumber, GlassCard, SkyBackground } from '@/components'
 import { UpdatePrompt } from '@/pwa/UpdatePrompt'
-import { getSkyTheme, SKY_KINDS, type SkyKind } from '@/theme/sky'
+import { getSkyTheme, skyFromWmo } from '@/theme/sky'
+import { describeWeather, upcomingHours, useForecast, useGeolocation } from '@/weather'
 import './App.css'
 
-// DATOS DE EJEMPLO: se sustituirán por la previsión real (src/weather) y el recomendador (src/recommender).
-const DEMO_TEMP: Record<SkyKind, number> = { clear: 24, cloudy: 17, rain: 12, storm: 15, snow: -2, fog: 8 }
+const hourLabel = (iso: string) => iso.slice(11, 13) + ' h'
 
 export function App() {
-  const [kind, setKind] = useState<SkyKind>('clear')
-  const [isDay, setIsDay] = useState(true)
+  const { place, status: geoStatus, following, locate } = useGeolocation()
+  const { data, status, error, refresh } = useForecast(place)
+
+  const current = data?.current
+  const kind = current ? skyFromWmo(current.weatherCode) : 'cloudy'
+  const isDay = current?.isDay ?? true
   const theme = getSkyTheme(kind, isDay)
+  const today = data?.daily[0]
+  const hours = useMemo(() => (data ? upcomingHours(data, 12) : []), [data])
 
   // El tema del cielo también tiñe el texto, el acento y la barra del navegador.
   useEffect(() => {
@@ -27,37 +33,69 @@ export function App() {
       <SkyBackground theme={theme} id={`${kind}-${isDay}`} />
 
       <motion.main className="app" variants={stagger()} initial="hidden" animate="show">
-        <GlassCard className="hero">
-          <p className="hero__place">Tu ubicación</p>
-          <p className="hero__temp">
-            <AnimatedNumber value={DEMO_TEMP[kind]} />
-            <span className="hero__unit">°</span>
-          </p>
-          <p className="hero__label">{theme.label}</p>
-          <p className="hero__note">Datos de ejemplo</p>
+        <GlassCard className="hero" aria-busy={!current}>
+          <p className="hero__place">{place.name}</p>
+          {place.detail && !place.detail.startsWith('±') && <p className="hero__detail">{place.detail}</p>}
+          {current ? (
+            <>
+              <p className="hero__temp">
+                <AnimatedNumber value={current.temperature} />
+                <span className="hero__unit">°</span>
+              </p>
+              <p className="hero__label">{describeWeather(current.weatherCode).label}</p>
+              <p className="hero__meta">
+                Sensación <AnimatedNumber value={current.apparentTemperature} />°
+                {today && (
+                  <>
+                    {' · '}Máx <AnimatedNumber value={today.tempMax} />° · Mín <AnimatedNumber value={today.tempMin} />°
+                  </>
+                )}
+              </p>
+            </>
+          ) : (
+            <p className="hero__label">{status === 'error' ? 'No se pudo cargar la previsión' : 'Cargando previsión…'}</p>
+          )}
+
+          <div className="hero__actions">
+            {!following && (
+              <motion.button className="pill" onClick={locate} {...pressable}>
+                Usar mi ubicación
+              </motion.button>
+            )}
+            {status === 'error' && (
+              <motion.button className="pill" onClick={refresh} {...pressable}>
+                Reintentar
+              </motion.button>
+            )}
+          </div>
+          <AnimatePresence>
+            {geoStatus === 'denied' && (
+              <motion.p className="hero__note" variants={fadeUp} initial="hidden" animate="show" exit="exit">
+                Sin permiso de ubicación: mostrando {place.name}.
+              </motion.p>
+            )}
+            {error && status !== 'error' && (
+              <motion.p className="hero__note" variants={fadeUp} initial="hidden" animate="show" exit="exit">
+                Sin conexión: mostrando la última previsión guardada.
+              </motion.p>
+            )}
+          </AnimatePresence>
         </GlassCard>
 
-        <GlassCard>
-          <h2 className="section-title">Prueba los cielos</h2>
-          <div className="chips" role="radiogroup" aria-label="Tipo de cielo">
-            {SKY_KINDS.map((k) => (
-              <motion.button
-                key={k}
-                role="radio"
-                aria-checked={k === kind}
-                className="chip"
-                onClick={() => setKind(k)}
-                {...pressable}
-              >
-                {k === kind && <motion.span layoutId="chip-active" className="chip__bg" />}
-                <span className="chip__text">{getSkyTheme(k, isDay).label}</span>
-              </motion.button>
-            ))}
-          </div>
-          <motion.button className="toggle" onClick={() => setIsDay((d) => !d)} {...pressable}>
-            {isDay ? 'Ver de noche' : 'Ver de día'}
-          </motion.button>
-        </GlassCard>
+        {hours.length > 0 && (
+          <GlassCard>
+            <h2 className="section-title">Próximas horas</h2>
+            <ol className="hours">
+              {hours.map((h) => (
+                <li key={h.time} className="hour">
+                  <span className="hour__time">{hourLabel(h.time)}</span>
+                  <span className="hour__temp">{Math.round(h.temperature)}°</span>
+                  <span className="hour__rain">{h.precipitationProbability >= 10 ? `${Math.round(h.precipitationProbability)}%` : ' '}</span>
+                </li>
+              ))}
+            </ol>
+          </GlassCard>
+        )}
 
         <GlassCard>
           <h2 className="section-title">Qué llevar hoy</h2>
