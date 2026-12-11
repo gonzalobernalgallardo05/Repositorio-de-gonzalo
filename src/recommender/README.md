@@ -15,8 +15,16 @@ r.titular          // "Frío con lluvia por la tarde: abrigo y paraguas"
 r.nivelAbrigo      // 0 (mucho calor) … 6 (frío extremo): útil para colores o ilustraciones
 r.recomendaciones  // [{ id, nombre, emoji, categoria, prioridad, motivo }], imprescindibles primero
 r.avisos           // ["Rachas muy fuertes (75 km/h a las 15:00)…"]
-r.resumen          // mín/máx de sensación, lluvia, viento y UV de la franja
+r.resumen          // mín/máx de sensación, lluvia, viento, UV y humedad media de la franja
+r.conjunto         // { parteArriba, capaMedia, capaExterior, parteAbajo, calzado, complementos, tejidos }
+r.descripcion      // "Entre las 08:00 y las 20:00 vas a notar frío (sensación 7 °C) y se espera lluvia
+                   //  por la tarde. Ponte una camiseta de manga larga, encima un jersey grueso y, por fuera,
+                   //  un chaquetón o abrigo, mejor si repele el agua. Abajo, pantalón largo grueso, y de
+                   //  calzado, botas o botines impermeables. Con un 88 % de humedad el frío cala más: mejor
+                   //  lana o tejidos técnicos que algodón… No olvides: paraguas y bufanda."
 ```
+
+`humidity` (0–100) es opcional en cada hora; si viene, se usa para el consejo de tejidos.
 
 Preferencias: `perfilTermico` (`friolero` | `normal` | `caluroso`),
 `desplazamiento` (`andando` | `bici` | `transporte` | `coche`), `pielSensible`, `prefiereChubasquero`.
@@ -31,6 +39,12 @@ Tests: `node --test 'src/recommender/*.test.ts'` (Node 22.18+).
   ≥ 3 mm acumulados → calzado impermeable. Con rachas ≥ 40 km/h, en bici o si lo prefieres → chubasquero.
 - **Viento:** medio ≥ 25 km/h o rachas ≥ 50 → cortavientos; rachas ≥ 70 → aviso.
 - **Sol:** solo cuenta el UV de horas de día. UV ≥ 3 gafas y SPF 30; ≥ 6 SPF 50 y gorra; ≥ 8 aviso de sombra.
+- **Conjunto:** por nivel de abrigo elige parte de arriba (manga corta / larga / térmica), capa media
+  (sudadera, jersey, forro polar), capa exterior (chaqueta fina, cazadora, chaquetón, plumas), abajo y calzado.
+  La lluvia la cambia a impermeable/chubasquero y el viento a una que corte el viento.
+  Si la temperatura sube mucho, la descripción dice a qué hora y qué podrás quitarte.
+- **Humedad:** no sube ni baja el abrigo (la sensación térmica ya la tiene en cuenta), cambia los tejidos:
+  ≥ 80 % con frío → lana o técnico, no algodón; ≥ 65 % con calor → lino o transpirable; ≤ 30 % → hidratante.
 - **Calor:** sensación ≥ 30 °C → agua y ropa clara; ≥ 35 °C → aviso.
 
 ## Suposiciones (marcadas `[SUPOSICIÓN]` en `UMBRALES`)
@@ -43,4 +57,5 @@ Todos los umbrales están en el objeto `UMBRALES` para poder afinarlos sin tocar
    11–16 fresco, 5–11 frío, 0–5 mucho frío, <0 frío extremo.
 4. Los umbrales de lluvia, viento y calor de arriba son criterio propio, no un estándar.
    Los de UV siguen la escala de la OMS; con piel sensible bajan 1 punto.
-5. Las horas se comparan como hora local sin zona, igual que las devuelve Open-Meteo con `timezone=auto`.
+5. Prendas de cada nivel y umbrales de humedad (`CAPAS`, `HUMEDAD`): criterio propio.
+6. Las horas se comparan como hora local sin zona, igual que las devuelve Open-Meteo con `timezone=auto`.

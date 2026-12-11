@@ -31,6 +31,8 @@ export interface HourlyWeather {
   uvIndex: number;
   isDay: boolean;
   weatherCode?: number;
+  /** Humedad relativa, 0–100. Opcional. */
+  humidity?: number;
 }
 
 export type PerfilTermico = 'friolero' | 'normal' | 'caluroso';
@@ -83,6 +85,8 @@ export interface ResumenFranja {
   horaRachaMax: string;
   uvMax: number;
   horaUvMax: string;
+  /** Humedad relativa media de la franja (undefined si la previsión no la trae). */
+  humedadMedia?: number;
 }
 
 export interface ResultadoRecomendacion {
@@ -93,6 +97,26 @@ export interface ResultadoRecomendacion {
   recomendaciones: Recomendacion[];
   avisos: string[];
   resumen: ResumenFranja;
+  /** Conjunto recomendado por capas, de dentro a fuera. */
+  conjunto: Conjunto;
+  /** Descripción en texto de qué ponerte, lista para mostrar. */
+  descripcion: string;
+}
+
+/** Qué ponerte, prenda a prenda. `null` = esa capa no hace falta. */
+export interface Conjunto {
+  /** Lo que va pegado al cuerpo: "camiseta de manga corta", "camiseta térmica"… */
+  parteArriba: string;
+  /** Jersey, sudadera, forro polar… */
+  capaMedia: string | null;
+  /** Chaqueta, cazadora, chaquetón, plumas, chubasquero… */
+  capaExterior: string | null;
+  parteAbajo: string;
+  calzado: string;
+  /** Paraguas, bufanda, gafas de sol… (sale de las recomendaciones). */
+  complementos: string[];
+  /** Consejo de tejidos según humedad y temperatura, si aplica. */
+  tejidos: string | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -298,6 +322,9 @@ export function recomendar(
     horaRachaMax: hhmm(horaRacha.time),
     uvMax: horaUv ? redondear(horaUv.uvIndex) : 0,
     horaUvMax: horaUv ? hhmm(horaUv.time) : '',
+    humedadMedia: enFranja.every((h) => typeof h.humidity === 'number')
+      ? Math.round(enFranja.reduce((s, h) => s + (h.humidity as number), 0) / enFranja.length)
+      : undefined,
   };
 
   const recs = new Map<string, Recomendacion>();
@@ -470,6 +497,20 @@ export function recomendar(
 
   return {
     titular: construirTitular(nivel, llueveSeguro, llueveQuiza, resumen, recs),
+    ...describirConjunto({
+      nivel,
+      nivelCalido,
+      oscilacion,
+      llueveSeguro,
+      llueveQuiza,
+      impermeable: recs.has('chubasquero'),
+      cortavientos: recs.has('cortavientos'),
+      calzadoImpermeable: recs.has('calzado-impermeable'),
+      resumen,
+      franja,
+      horaCalida: hhmm(horaCalida.time),
+      complementos: recomendaciones.filter((r) => r.categoria === 'accesorio' || r.categoria === 'cuidado'),
+    }),
     nivelAbrigo: nivel,
     recomendaciones,
     avisos,
@@ -508,4 +549,111 @@ function construirTitular(
   const lista = llevar.filter(Boolean) as string[];
   const texto = lista.length > 1 ? `${lista.slice(0, -1).join(', ')} y ${lista.at(-1)}` : lista[0] ?? '';
   return `${partes.join(' ')}: ${texto}`;
+}
+
+// ---------------------------------------------------------------------------
+// Conjunto por capas y descripción en texto
+// ---------------------------------------------------------------------------
+
+/** [SUPOSICIÓN] Prendas por nivel de abrigo (0 mucho calor … 6 frío extremo). */
+const CAPAS: Record<number, Omit<Conjunto, 'complementos' | 'tejidos'>> = {
+  0: { parteArriba: 'una camiseta de tirantes o de manga corta muy fina', capaMedia: null, capaExterior: null, parteAbajo: 'pantalón corto, falda o vestido', calzado: 'sandalias o zapatillas transpirables' },
+  1: { parteArriba: 'una camiseta de manga corta', capaMedia: null, capaExterior: null, parteAbajo: 'un pantalón ligero o corto', calzado: 'zapatillas' },
+  2: { parteArriba: 'una camiseta de manga larga o una camisa', capaMedia: null, capaExterior: 'una chaqueta fina (vaquera o cazadora ligera)', parteAbajo: 'un pantalón largo, vaquero o chino', calzado: 'zapatillas' },
+  3: { parteArriba: 'una camiseta de manga larga', capaMedia: 'un jersey fino o una sudadera', capaExterior: 'una chaqueta de entretiempo o cazadora', parteAbajo: 'un vaquero o pantalón largo', calzado: 'calzado cerrado' },
+  4: { parteArriba: 'una camiseta de manga larga', capaMedia: 'un jersey grueso', capaExterior: 'un chaquetón o abrigo', parteAbajo: 'un pantalón largo grueso', calzado: 'botines o calzado cerrado' },
+  5: { parteArriba: 'una camiseta térmica o de manga larga', capaMedia: 'un jersey grueso o forro polar', capaExterior: 'un plumas o chaquetón de invierno', parteAbajo: 'un pantalón grueso (o mallas debajo si te quedas quieto)', calzado: 'botas' },
+  6: { parteArriba: 'una camiseta térmica', capaMedia: 'un forro polar y un jersey grueso', capaExterior: 'un plumas largo', parteAbajo: 'mallas térmicas debajo del pantalón', calzado: 'botas abrigadas' },
+};
+
+const SENSACION = ['mucho calor', 'calor', 'una temperatura agradable', 'fresco', 'frío', 'mucho frío', 'un frío extremo'];
+
+/** [SUPOSICIÓN] Humedad ≥ 80 % con frío o ≥ 65 % con calor cambia los tejidos recomendados; ≤ 30 % es aire seco. */
+const HUMEDAD = { altaFrio: 80, altaCalor: 65, baja: 30 };
+
+interface ContextoConjunto {
+  nivel: number;
+  nivelCalido: number;
+  oscilacion: number;
+  llueveSeguro: boolean;
+  llueveQuiza: boolean;
+  impermeable: boolean;
+  cortavientos: boolean;
+  calzadoImpermeable: boolean;
+  resumen: ResumenFranja;
+  franja: FranjaFuera;
+  horaCalida: string;
+  complementos: Recomendacion[];
+}
+
+function quitarArticulo(t: string): string {
+  return t.replace(/^(un|una|unos|unas) /, '');
+}
+
+/** "un jersey grueso" → "el jersey grueso"; "una sudadera" → "la sudadera". */
+function articuloDefinido(t: string): string {
+  return t.replace(/^una /, 'la ').replace(/^un /, 'el ').replace(/^unos /, 'los ').replace(/^unas /, 'las ');
+}
+
+function unirLista(xs: string[]): string {
+  return xs.length > 1 ? `${xs.slice(0, -1).join(', ')} y ${xs.at(-1)}` : xs[0] ?? '';
+}
+
+function describirConjunto(c: ContextoConjunto): { conjunto: Conjunto; descripcion: string } {
+  const base = CAPAS[c.nivel];
+  const r = c.resumen;
+  let capaExterior = base.capaExterior;
+  let calzado = base.calzado;
+
+  // Lluvia y viento cambian la capa de fuera.
+  if (c.impermeable) {
+    capaExterior = c.nivel >= 4 ? `${capaExterior} impermeable, o un chubasquero encima` : 'un chubasquero o chaqueta impermeable con capucha';
+  } else if (c.cortavientos) {
+    capaExterior = c.nivel >= 3 ? `${capaExterior} que corte el viento` : 'un cortavientos ligero';
+  } else if (c.llueveSeguro && capaExterior && c.nivel >= 3) {
+    capaExterior = `${capaExterior}, mejor si repele el agua`;
+  }
+  if (c.calzadoImpermeable) calzado = c.nivel >= 4 ? 'botas o botines impermeables' : 'calzado impermeable (nada de lona)';
+
+  // Humedad: no cambia el nivel (la sensación térmica ya la incluye) sino los tejidos.
+  let tejidos: string | null = null;
+  const hum = r.humedadMedia;
+  if (hum !== undefined) {
+    if (hum >= HUMEDAD.altaFrio && c.nivel >= 3) {
+      tejidos = `Con un ${hum} % de humedad el frío cala más: mejor lana o tejidos técnicos que algodón, que retiene la humedad.`;
+    } else if (hum >= HUMEDAD.altaCalor && c.nivelCalido <= 1) {
+      tejidos = `Con un ${hum} % de humedad va a haber bochorno: elige lino, algodón fino o tejido técnico transpirable, y colores claros.`;
+    } else if (hum <= HUMEDAD.baja) {
+      tejidos = `El aire está seco (${hum} %): crema hidratante y bálsamo labial.`;
+    }
+  }
+
+  const complementos = c.complementos.map((x) => x.nombre.charAt(0).toLowerCase() + x.nombre.slice(1));
+  const conjunto: Conjunto = { ...base, capaExterior, calzado, complementos, tejidos };
+
+  // --- Texto -----------------------------------------------------------------
+  const frases: string[] = [];
+  const rango = r.sensacionMin === r.sensacionMax ? `${es(r.sensacionMin)} °C` : `de ${es(r.sensacionMin)} a ${es(r.sensacionMax)} °C`;
+  let clima = `Entre las ${hhmm(c.franja.inicio)} y las ${hhmm(c.franja.fin)} vas a notar ${SENSACION[c.nivel]} (sensación ${rango})`;
+  if (c.llueveSeguro) clima += ` y se espera lluvia ${momentoDelDia(r.horaProbLluviaMax)}`;
+  else if (c.llueveQuiza) clima += ` y puede caer algo de lluvia`;
+  if (r.rachaMax >= UMBRALES.viento.rachaSinParaguas) clima += `, con rachas de viento de ${es(r.rachaMax)} km/h`;
+  frases.push(`${clima}.`);
+
+  let ropa = `Ponte ${conjunto.parteArriba}`;
+  if (conjunto.capaMedia) ropa += `, encima ${conjunto.capaMedia}`;
+  if (conjunto.capaExterior) ropa += conjunto.capaMedia ? ` y, por fuera, ${conjunto.capaExterior}` : ` y encima ${conjunto.capaExterior}`;
+  frases.push(`${ropa}.`);
+  frases.push(`Abajo, ${quitarArticulo(conjunto.parteAbajo)}, y de calzado, ${conjunto.calzado}.`);
+
+  if (c.oscilacion >= UMBRALES.oscilacionCapas && c.nivelCalido < c.nivel) {
+    const calido = CAPAS[c.nivelCalido];
+    const quitar = [calido.capaExterior ? null : base.capaExterior, calido.capaMedia ? null : base.capaMedia].filter(Boolean) as string[];
+    const quitarTexto = quitar.length ? `podrás quitarte ${unirLista(quitar.map(articuloDefinido))}` : 'te sobrará algo de ropa';
+    frases.push(`Hacia las ${c.horaCalida} la sensación sube a ${es(r.sensacionMax)} °C y ${quitarTexto}, así que mejor capas fáciles de quitar.`);
+  }
+  if (tejidos) frases.push(tejidos);
+  if (complementos.length) frases.push(`No olvides: ${unirLista(complementos)}.`);
+
+  return { conjunto, descripcion: frases.join(' ') };
 }

@@ -123,3 +123,39 @@ test('calor: agua y aviso; imprescindibles primero', () => {
   assert.deepEqual(prios, [...prios].sort((a, b) => ['imprescindible', 'recomendado', 'opcional'].indexOf(a) - ['imprescindible', 'recomendado', 'opcional'].indexOf(b)));
   assert.match(r.titular, /^Mucho calor: camiseta ligera/);
 });
+
+test('descripción: manga larga, jersey y chaquetón con frío; tejidos con humedad alta', () => {
+  const r = recomendar(dia(() => ({ apparentTemperature: 7, humidity: 88 })), franja);
+  assert.equal(r.conjunto.parteArriba, 'una camiseta de manga larga');
+  assert.equal(r.conjunto.capaMedia, 'un jersey grueso');
+  assert.match(r.conjunto.capaExterior!, /chaquetón/);
+  assert.match(r.conjunto.tejidos!, /88 %.*lana/);
+  assert.match(r.descripcion, /^Entre las 08:00 y las 20:00 vas a notar frío/);
+  assert.match(r.descripcion, /Ponte una camiseta de manga larga, encima un jersey grueso y, por fuera, un chaquetón/);
+});
+
+test('descripción: manga corta sin capas con calor; bochorno con humedad', () => {
+  const r = recomendar(dia(() => ({ apparentTemperature: 24, humidity: 75 })), franja);
+  assert.equal(r.conjunto.parteArriba, 'una camiseta de manga corta');
+  assert.equal(r.conjunto.capaMedia, null);
+  assert.equal(r.conjunto.capaExterior, null);
+  assert.match(r.conjunto.tejidos!, /bochorno/);
+});
+
+test('descripción: sin humedad en la previsión no da consejo de tejidos', () => {
+  const r = recomendar(dia(() => ({ apparentTemperature: 7 })), franja);
+  assert.equal(r.resumen.humedadMedia, undefined);
+  assert.equal(r.conjunto.tejidos, null);
+});
+
+test('descripción: lluvia con viento pone chubasquero fuera y calzado impermeable', () => {
+  const r = recomendar(dia(() => ({ apparentTemperature: 13, precipitationProbability: 90, precipitation: 0.5, windGusts: 50 })), franja);
+  assert.match(r.conjunto.capaExterior!, /chubasquero/);
+  assert.match(r.conjunto.calzado, /impermeable/);
+  assert.match(r.descripcion, /rachas de viento de 50 km\/h/);
+});
+
+test('descripción: si sube la temperatura dice qué quitarse', () => {
+  const r = recomendar(dia((h) => ({ apparentTemperature: h < 11 ? 9 : 23 })), franja);
+  assert.match(r.descripcion, /Hacia las 11:00 .*podrás quitarte el chaquetón o abrigo y el jersey grueso/);
+});
