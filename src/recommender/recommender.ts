@@ -409,7 +409,7 @@ export function recomendar(
       poner({
         id: 'chubasquero',
         nombre: 'Chubasquero con capucha',
-        emoji: '🧥',
+        emoji: '☔',
         categoria: 'ropa',
         prioridad,
         motivo: `${motivoLluvia}; ${porque}`,
@@ -426,10 +426,10 @@ export function recomendar(
     }
   }
   if (resumen.lluviaTotalMm >= L.mmCalzado) {
-    for (const id of ['calzado-transpirable', 'zapatillas', 'calzado-cerrado']) quitar(id);
+    for (const id of ['calzado-transpirable', 'zapatillas', 'calzado-cerrado', 'botas']) quitar(id);
     poner({
       id: 'calzado-impermeable',
-      nombre: 'Calzado impermeable',
+      nombre: nivel >= 4 ? 'Botas impermeables' : 'Calzado impermeable',
       emoji: '🥾',
       categoria: 'calzado',
       prioridad: 'recomendado',

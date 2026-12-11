@@ -59,3 +59,15 @@ Todos los umbrales están en el objeto `UMBRALES` para poder afinarlos sin tocar
    Los de UV siguen la escala de la OMS; con piel sensible bajan 1 punto.
 5. Prendas de cada nivel y umbrales de humedad (`CAPAS`, `HUMEDAD`): criterio propio.
 6. Las horas se comparan como hora local sin zona, igual que las devuelve Open-Meteo con `timezone=auto`.
+
+## Tarjeta "Qué llevar" (`WhatToWear.tsx`)
+
+`<WhatToWear hourly={data.hourly} now={data.current.time} />` en `src/app/App.tsx`.
+
+- Hoy / Mañana (si hoy ya has vuelto, empieza en mañana).
+- Deslizadores "Salgo a las… / Vuelvo a las…" (si vuelves antes de la hora de salida, cuenta como día siguiente;
+  hoy solo cuentan las horas que quedan). `construirFranja` en `franja.ts`.
+- Mini línea temporal con la sensación y la lluvia de cada hora fuera.
+- Titular, medidor de nivel de abrigo, avisos, descripción y prendas; toca una prenda para ver el motivo.
+- Preferencias (friolero, desplazamiento, piel sensible, chubasquero) y horas guardadas en `localStorage`
+  (`zalo.queLlevar.v1`). [SUPOSICIÓN] Por defecto sales a las 8:00 y vuelves a las 20:00.

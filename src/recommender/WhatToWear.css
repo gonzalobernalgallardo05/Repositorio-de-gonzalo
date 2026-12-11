@@ -1,0 +1,225 @@
+.wtw__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+.wtw__head .section-title {
+  margin: 0;
+}
+
+/* Botones segmentados */
+.wtw-seg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  padding: 3px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-pill);
+  width: fit-content;
+}
+.wtw-seg__opt {
+  position: relative;
+  border: 0;
+  border-radius: var(--radius-pill);
+  padding: 6px 12px;
+  background: transparent;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.wtw-seg__bg {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--sky-accent);
+  opacity: 0.55;
+}
+.wtw-seg__txt {
+  position: relative;
+  white-space: nowrap;
+}
+
+/* Franja */
+.wtw-franja {
+  display: grid;
+  gap: var(--space-2);
+}
+.wtw-franja__ctl {
+  display: grid;
+  gap: var(--space-1);
+  font-size: 0.9rem;
+}
+.wtw-franja__ctl em {
+  opacity: 0.7;
+  font-size: 0.8rem;
+}
+.wtw-franja input[type='range'] {
+  width: 100%;
+  accent-color: var(--sky-accent);
+}
+
+/* Línea temporal */
+.wtw-timeline {
+  display: flex;
+  gap: 3px;
+  margin: var(--space-3) 0;
+  height: 96px;
+  overflow-x: auto;
+}
+.wtw-timeline__col {
+  flex: 1 0 18px;
+  display: grid;
+  grid-template-rows: auto 1fr auto auto;
+  justify-items: center;
+  font-size: 0.65rem;
+  font-variant-numeric: tabular-nums;
+}
+.wtw-timeline__bar {
+  width: 100%;
+  max-width: 14px;
+  height: 100%;
+  border-radius: 7px;
+  background: var(--sky-accent);
+  transform-origin: bottom;
+}
+.wtw-timeline__rain {
+  font-size: 0.6rem;
+}
+.wtw-timeline__h {
+  opacity: 0.7;
+}
+
+/* Resultado */
+.wtw__titular {
+  margin: 0 0 var(--space-3);
+  font-size: 1.3rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.wtw-nivel {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 3px;
+}
+.wtw-nivel__seg {
+  position: relative;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  opacity: 0.85;
+}
+.wtw-nivel__marca {
+  position: absolute;
+  inset: -5px 50% auto auto;
+  width: 18px;
+  height: 18px;
+  translate: 50% 0;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+.wtw-nivel__txt {
+  margin: var(--space-2) 0 var(--space-3);
+  font-size: 0.8rem;
+  opacity: 0.8;
+}
+.wtw-aviso {
+  margin: 0 0 var(--space-2);
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: rgba(255, 120, 60, 0.25);
+  font-size: 0.9rem;
+  overflow: hidden;
+}
+.wtw__desc {
+  margin: 0 0 var(--space-3);
+  line-height: 1.55;
+}
+
+.wtw-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+.wtw-item {
+  border-radius: var(--radius-md);
+  background: var(--glass-bg);
+  border: 1px solid transparent;
+  overflow: hidden;
+}
+.wtw-item--imprescindible {
+  border-color: var(--sky-accent);
+}
+.wtw-item--opcional {
+  opacity: 0.8;
+}
+.wtw-item__btn {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  border: 0;
+  padding: 10px 12px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+.wtw-item__emoji {
+  font-size: 1.4rem;
+}
+.wtw-item__nombre {
+  flex: 1;
+  font-weight: 500;
+}
+.wtw-item__tag {
+  font-size: 0.7rem;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--sky-accent);
+  white-space: nowrap;
+}
+.wtw-item__tag--soft {
+  background: var(--glass-border);
+}
+.wtw-item__motivo {
+  margin: 0;
+  padding: 0 12px 10px 48px;
+  font-size: 0.85rem;
+  opacity: 0.85;
+}
+
+/* Preferencias */
+.wtw-ajustes__toggle {
+  margin-top: var(--space-3);
+  width: 100%;
+  border: 0;
+  border-radius: var(--radius-md);
+  padding: 12px;
+  background: var(--glass-bg);
+  font-weight: 600;
+  cursor: pointer;
+}
+.wtw-ajustes {
+  display: grid;
+  gap: var(--space-2);
+  overflow: hidden;
+  padding-top: var(--space-2);
+}
+.wtw-ajustes__label {
+  margin: var(--space-2) 0 0;
+  font-size: 0.8rem;
+  opacity: 0.8;
+}
+.wtw-check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 0.9rem;
+}
+.wtw-check input {
+  accent-color: var(--sky-accent);
+  width: 18px;
+  height: 18px;
+}

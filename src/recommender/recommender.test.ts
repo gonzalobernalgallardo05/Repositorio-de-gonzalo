@@ -75,6 +75,10 @@ test('mucha lluvia acumulada: calzado impermeable sustituye a las zapatillas', (
   const r = recomendar(dia(() => ({ precipitationProbability: 90, precipitation: 0.5 })), franja);
   assert.ok(ids(r).includes('calzado-impermeable'));
   assert.ok(!ids(r).includes('zapatillas'));
+
+  const frio = recomendar(dia(() => ({ apparentTemperature: 2, precipitationProbability: 90, precipitation: 0.5 })), franja);
+  assert.ok(!ids(frio).includes('botas'));
+  assert.equal(frio.recomendaciones.find((x) => x.id === 'calzado-impermeable')?.nombre, 'Botas impermeables');
 });
 
 test('en bici: chubasquero, más abrigo y guantes', () => {

@@ -3,6 +3,7 @@ import { useEffect, useMemo } from 'react'
 import { fadeUp, pressable, stagger } from '@/animations'
 import { AnimatedNumber, GlassCard, SkyBackground } from '@/components'
 import { UpdatePrompt } from '@/pwa/UpdatePrompt'
+import { WhatToWear } from '@/recommender'
 import { getSkyTheme, skyFromWmo } from '@/theme/sky'
 import { describeWeather, upcomingHours, useForecast, useGeolocation } from '@/weather'
 import './App.css'
@@ -97,10 +98,7 @@ export function App() {
           </GlassCard>
         )}
 
-        <GlassCard>
-          <h2 className="section-title">Qué llevar hoy</h2>
-          <p className="muted">Aquí aparecerá la recomendación de ropa según la previsión de tus horas fuera.</p>
-        </GlassCard>
+        {data && <WhatToWear hourly={data.hourly} now={data.current.time} />}
       </motion.main>
 
       <UpdatePrompt />
