@@ -7,7 +7,7 @@ Capa de datos de la app (sin clave de API). No pinta nada: la UI la consume.
 ```tsx
 import { useGeolocation, useForecast, upcomingHours, describeWeather } from "@/weather";
 
-const { place, status: geo, locate, setPlace } = useGeolocation();
+const { place, status: geo, following, locate, setPlace } = useGeolocation();
 const { data, status, error, refresh } = useForecast(place);
 
 data?.current;              // ahora mismo
@@ -15,6 +15,10 @@ upcomingHours(data, 24);    // próximas 24 h
 data?.daily;                // 7-8 días
 describeWeather(code);      // { label: "Lluvia débil", icon: "rain" }
 ```
+
+## Ubicación
+
+Por defecto la app sigue tu ubicación: la pide al abrir, la vigila mientras está abierta y la vuelve a pedir al volver a la pestaña. Si te mueves más de 1 km, `place` cambia y `useForecast` recarga la previsión sola. Si eliges un lugar con el buscador (`setPlace`), deja de seguir el GPS hasta que llames a `locate()`. Sin permiso de ubicación se usa el último lugar o Madrid.
 
 Buscador de lugares: `searchPlaces("Sevilla")` → `Place[]`, y `setPlace(place)`.
 
