@@ -53,7 +53,9 @@ export function useGeolocation() {
     return !saved || saved.name === MY_LOCATION;
   });
   const placeRef = useRef(place);
-  placeRef.current = place;
+  useEffect(() => {
+    placeRef.current = place;
+  }, [place]);
 
   const save = (p: Place) => {
     setPlaceState(p);
