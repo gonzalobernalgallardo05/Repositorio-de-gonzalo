@@ -15,13 +15,15 @@ export interface SkyTheme {
   label: string
 }
 
+// Todos los cielos llevan texto blanco: los degradados de día son más
+// intensos y las tarjetas tienen un velo oscuro, así se lee bien siempre.
 const day: Record<SkyKind, SkyTheme> = {
-  clear: { gradient: ['#3a8dff', '#69b4ff', '#ffd59e'], accent: '#ffb23f', ink: '#ffffff', label: 'Despejado' },
-  cloudy: { gradient: ['#6b88a8', '#94aac2', '#cfd9e4'], accent: '#e8eef5', ink: '#ffffff', label: 'Nublado' },
-  rain: { gradient: ['#3b4f6b', '#5a7190', '#8ea3ba'], accent: '#7fd1ff', ink: '#ffffff', label: 'Lluvia' },
-  storm: { gradient: ['#1f2437', '#3a3f5c', '#6b6a8a'], accent: '#ffe066', ink: '#ffffff', label: 'Tormenta' },
-  snow: { gradient: ['#8fb3d9', '#c3d7ec', '#f2f6fb'], accent: '#5b8cc7', ink: '#14304f', label: 'Nieve' },
-  fog: { gradient: ['#8a97a6', '#b2bcc6', '#dde2e7'], accent: '#ffffff', ink: '#1e2a36', label: 'Niebla' },
+  clear: { gradient: ['#1662f0', '#3b8cff', '#ff9a5c'], accent: '#ffc24d', ink: '#ffffff', label: 'Despejado' },
+  cloudy: { gradient: ['#3f5b80', '#5f7a9e', '#8fa3bd'], accent: '#b9dcff', ink: '#ffffff', label: 'Nublado' },
+  rain: { gradient: ['#1d2e48', '#33496a', '#56718f'], accent: '#6fd0ff', ink: '#ffffff', label: 'Lluvia' },
+  storm: { gradient: ['#11141f', '#272b45', '#4a436d'], accent: '#ffe066', ink: '#ffffff', label: 'Tormenta' },
+  snow: { gradient: ['#3f6fae', '#6a95c8', '#a9c3e2'], accent: '#c4e6ff', ink: '#ffffff', label: 'Nieve' },
+  fog: { gradient: ['#4f5d6e', '#71808f', '#9aa6b2'], accent: '#e3ecf5', ink: '#ffffff', label: 'Niebla' },
 }
 
 const night: Record<SkyKind, SkyTheme> = {

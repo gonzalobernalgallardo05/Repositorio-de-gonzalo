@@ -101,6 +101,10 @@ export interface ResultadoRecomendacion {
   conjunto: Conjunto;
   /** Descripción en texto de qué ponerte, lista para mostrar. */
   descripcion: string;
+  /** Titular solo con el tiempo, sin prendas: "Frío con lluvia por la tarde". */
+  clima: string;
+  /** Texto solo sobre el tiempo de la franja, sin decir qué ponerte (la ropa va en las tarjetas). */
+  tiempo: string;
 }
 
 /** Qué ponerte, prenda a prenda. `null` = esa capa no hace falta. */
@@ -497,6 +501,7 @@ export function recomendar(
 
   return {
     titular: construirTitular(nivel, llueveSeguro, llueveQuiza, resumen, recs),
+    clima: construirClima(nivel, llueveSeguro, llueveQuiza, resumen),
     ...describirConjunto({
       nivel,
       nivelCalido,
@@ -526,6 +531,14 @@ function momentoDelDia(hora: string): string {
   return 'por la noche';
 }
 
+function construirClima(nivel: number, llueveSeguro: boolean, llueveQuiza: boolean, r: ResumenFranja): string {
+  const partes: string[] = [DESCRIPCION_NIVEL[nivel]];
+  if (llueveSeguro) partes.push(`con lluvia ${momentoDelDia(r.horaProbLluviaMax)}`);
+  else if (llueveQuiza) partes.push('con posibilidad de lluvia');
+  if (r.rachaMax >= UMBRALES.viento.rachaCortavientos) partes.push('y viento fuerte');
+  return partes.join(' ');
+}
+
 function construirTitular(
   nivel: number,
   llueveSeguro: boolean,
@@ -533,10 +546,6 @@ function construirTitular(
   r: ResumenFranja,
   recs: Map<string, Recomendacion>,
 ): string {
-  const partes: string[] = [DESCRIPCION_NIVEL[nivel]];
-  if (llueveSeguro) partes.push(`con lluvia ${momentoDelDia(r.horaProbLluviaMax)}`);
-  else if (llueveQuiza) partes.push('con posibilidad de lluvia');
-  if (r.rachaMax >= UMBRALES.viento.rachaCortavientos) partes.push('y viento fuerte');
 
   const clave = ['abrigo-invierno', 'abrigo', 'chaqueta-entretiempo', 'chaqueta-fina', 'camiseta', 'camiseta-ligera']
     .map((id) => recs.get(id))
@@ -548,7 +557,7 @@ function construirTitular(
 
   const lista = llevar.filter(Boolean) as string[];
   const texto = lista.length > 1 ? `${lista.slice(0, -1).join(', ')} y ${lista.at(-1)}` : lista[0] ?? '';
-  return `${partes.join(' ')}: ${texto}`;
+  return `${construirClima(nivel, llueveSeguro, llueveQuiza, r)}: ${texto}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -599,7 +608,7 @@ function unirLista(xs: string[]): string {
   return xs.length > 1 ? `${xs.slice(0, -1).join(', ')} y ${xs.at(-1)}` : xs[0] ?? '';
 }
 
-function describirConjunto(c: ContextoConjunto): { conjunto: Conjunto; descripcion: string } {
+function describirConjunto(c: ContextoConjunto): { conjunto: Conjunto; descripcion: string; tiempo: string } {
   const base = CAPAS[c.nivel];
   const r = c.resumen;
   let capaExterior = base.capaExterior;
@@ -639,6 +648,16 @@ function describirConjunto(c: ContextoConjunto): { conjunto: Conjunto; descripci
   else if (c.llueveQuiza) clima += ` y puede caer algo de lluvia`;
   if (r.rachaMax >= UMBRALES.viento.rachaSinParaguas) clima += `, con rachas de viento de ${es(r.rachaMax)} km/h`;
   frases.push(`${clima}.`);
+  const tiempo = [`${clima}.`];
+  if (c.oscilacion >= UMBRALES.oscilacionCapas && c.nivelCalido < c.nivel) {
+    tiempo.push(`Hacia las ${c.horaCalida} la sensación sube a ${es(r.sensacionMax)} °C.`);
+  }
+  if (hum !== undefined) {
+    const matiz = hum >= HUMEDAD.altaFrio && c.nivel >= 3 ? ', así que el frío calará más'
+      : hum >= HUMEDAD.altaCalor && c.nivelCalido <= 1 ? ', así que habrá bochorno'
+      : hum <= HUMEDAD.baja ? ': el aire estará seco' : ''
+    tiempo.push(`Humedad media del ${hum} %${matiz}.`);
+  }
 
   let ropa = `Ponte ${conjunto.parteArriba}`;
   if (conjunto.capaMedia) ropa += `, encima ${conjunto.capaMedia}`;
@@ -655,5 +674,5 @@ function describirConjunto(c: ContextoConjunto): { conjunto: Conjunto; descripci
   if (tejidos) frases.push(tejidos);
   if (complementos.length) frases.push(`No olvides: ${unirLista(complementos)}.`);
 
-  return { conjunto, descripcion: frases.join(' ') };
+  return { conjunto, descripcion: frases.join(' '), tiempo: tiempo.join(' ') };
 }

@@ -163,3 +163,12 @@ test('descripción: si sube la temperatura dice qué quitarse', () => {
   const r = recomendar(dia((h) => ({ apparentTemperature: h < 11 ? 9 : 23 })), franja);
   assert.match(r.descripcion, /Hacia las 11:00 .*podrás quitarte el chaquetón o abrigo y el jersey grueso/);
 });
+
+test('clima y tiempo describen solo el tiempo, sin prendas', () => {
+  const r = recomendar(dia(() => ({ apparentTemperature: 7, humidity: 88 })), franja);
+  assert.ok(!r.clima.includes(':'));
+  assert.ok(r.titular.startsWith(r.clima));
+  assert.match(r.tiempo, /^Entre las 08:00 y las 20:00 vas a notar frío/);
+  assert.match(r.tiempo, /Humedad media del 88 %, así que el frío calará más\./);
+  assert.doesNotMatch(r.tiempo, /Ponte|abrigo|jersey|No olvides/);
+});
