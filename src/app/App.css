@@ -1,67 +1,152 @@
 .app {
   width: min(100%, 480px);
   margin: 0 auto;
-  padding: calc(var(--space-5) + env(safe-area-inset-top)) var(--space-3)
-    calc(var(--space-5) + env(safe-area-inset-bottom));
+  padding: calc(var(--space-4) + env(safe-area-inset-top)) var(--space-3)
+    calc(var(--space-4) + env(safe-area-inset-bottom));
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-3);
+  gap: 12px;
 }
 
+/* ---------- Tarjeta principal ---------- */
 .hero {
   text-align: center;
-  padding-block: var(--space-5);
+  padding-block: var(--space-3);
+  background: var(--glass-strong);
+  position: relative;
+  overflow: hidden;
+}
+/* Halo de color del cielo detrás del número. */
+.hero::before {
+  content: '';
+  position: absolute;
+  inset: -40% -20% auto;
+  height: 80%;
+  background: radial-gradient(closest-side, var(--sky-accent), transparent);
+  opacity: 0.28;
+  pointer-events: none;
+  transition: background 1.2s ease;
+}
+.hero > * {
+  position: relative;
 }
 .hero p {
   margin: 0;
 }
 .hero__place {
-  font-size: 1.1rem;
-  font-weight: 600;
-  opacity: 0.9;
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+.hero__detail {
+  font-size: 0.8rem;
+  opacity: 0.85;
+}
+.hero__main {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+.hero__icon {
+  font-size: clamp(2.8rem, 13vw, 3.6rem);
+  line-height: 1;
+  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.3));
 }
 .hero__temp {
-  font-size: clamp(5rem, 28vw, 8rem);
-  font-weight: 200;
+  font-size: clamp(4.2rem, 22vw, 6rem);
+  font-weight: 300;
   line-height: 1;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.05em;
   font-variant-numeric: tabular-nums;
-}
-.hero__unit {
-  font-weight: 200;
+  background: linear-gradient(180deg, #ffffff 35%, var(--sky-accent) 140%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: none;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.3));
 }
 .hero__label {
-  font-size: 1.25rem;
-  font-weight: 500;
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+.hero__meta {
+  margin-top: 2px !important;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+.hero__max,
+.hero__min {
+  font-weight: 600;
+}
+.hero__max {
+  color: #ffd27a;
+}
+.hero__min {
+  color: #a8dcff;
 }
 .hero__note {
   margin-top: var(--space-2) !important;
   font-size: 0.75rem;
-  opacity: 0.65;
+  opacity: 0.85;
 }
 
-.section-title {
-  margin: 0 0 var(--space-3);
-  font-size: 0.8rem;
+/* Rejilla de datos: humedad, viento, lluvia, UV */
+.stats {
+  list-style: none;
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.stat {
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  padding: 8px 4px;
+  border-radius: var(--radius-md);
+  background: var(--glass-chip);
+  border: 1px solid var(--glass-border);
+  font-variant-numeric: tabular-nums;
+}
+.stat__icon {
+  font-size: 1.1rem;
+  line-height: 1.2;
+}
+.stat__value {
+  font-size: 1.05rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.stat__value small {
+  font-size: 0.6rem;
   font-weight: 600;
-  letter-spacing: 0.08em;
+  opacity: 0.85;
+}
+.stat__label {
+  font-size: 0.66rem;
+  opacity: 0.88;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+/* ---------- Comunes ---------- */
+.section-title {
+  margin: 0 0 var(--space-2);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  opacity: 0.8;
+  color: var(--sky-accent);
 }
 .muted {
   margin: 0;
-  opacity: 0.8;
+  opacity: 0.9;
   line-height: 1.5;
-}
-
-.hero__detail {
-  font-size: 0.85rem;
-  opacity: 0.7;
-}
-.hero__meta {
-  margin-top: var(--space-1) !important;
-  opacity: 0.85;
-  font-variant-numeric: tabular-nums;
 }
 .hero__actions {
   display: flex;
@@ -73,19 +158,22 @@
   display: none;
 }
 .pill {
-  border: 1px solid var(--glass-border);
+  border: 0;
   border-radius: var(--radius-pill);
   padding: 8px 16px;
-  background: var(--glass-bg);
-  font-weight: 600;
+  background: var(--sky-accent);
+  color: var(--accent-ink);
+  text-shadow: none;
+  font-weight: 700;
   cursor: pointer;
 }
 
+/* ---------- Próximas horas ---------- */
 .hours {
   display: flex;
-  gap: var(--space-3);
+  gap: 6px;
   margin: 0;
-  padding: 0 0 var(--space-1);
+  padding: 0 0 2px;
   list-style: none;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
@@ -95,21 +183,38 @@
   flex: 0 0 auto;
   display: grid;
   justify-items: center;
-  gap: var(--space-1);
-  min-width: 44px;
+  gap: 2px;
+  min-width: 48px;
+  padding: 6px 4px;
+  border-radius: var(--radius-md);
+  background: var(--glass-chip);
   scroll-snap-align: start;
   font-variant-numeric: tabular-nums;
 }
+.hour:first-child {
+  background: var(--sky-accent);
+  color: var(--accent-ink);
+  text-shadow: none;
+}
+.hour:first-child .hour__rain {
+  color: var(--accent-ink);
+}
 .hour__time {
-  font-size: 0.8rem;
-  opacity: 0.75;
+  font-size: 0.72rem;
+  font-weight: 600;
+  opacity: 0.9;
+}
+.hour__icon {
+  font-size: 1.15rem;
+  line-height: 1.2;
 }
 .hour__temp {
-  font-size: 1.2rem;
-  font-weight: 600;
+  font-size: 1.05rem;
+  font-weight: 700;
 }
 .hour__rain {
-  font-size: 0.75rem;
-  color: var(--sky-accent);
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: #9fdcff;
   min-height: 1em;
 }
