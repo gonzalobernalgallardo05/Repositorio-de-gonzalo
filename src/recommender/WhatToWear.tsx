@@ -190,8 +190,8 @@ export function WhatToWear({ hourly, now }: Props) {
           </motion.p>
         ) : (
           <motion.div key={`${dia}`} variants={fadeUp} initial="hidden" animate="show" exit="exit">
-            <motion.p key={resultado.titular} className="wtw__titular" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-              {resultado.titular}
+            <motion.p key={resultado.clima} className="wtw__titular" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+              {resultado.clima}
             </motion.p>
 
             {/* Nivel de abrigo */}
@@ -202,7 +202,7 @@ export function WhatToWear({ hourly, now }: Props) {
                 </span>
               ))}
             </div>
-            <p className="wtw-nivel__txt">{NIVELES[resultado.nivelAbrigo]}</p>
+            <p className="wtw-nivel__txt">Nivel de abrigo: {NIVELES[resultado.nivelAbrigo].toLowerCase()}</p>
 
             <AnimatePresence>
               {resultado.avisos.map((a) => (
@@ -212,7 +212,7 @@ export function WhatToWear({ hourly, now }: Props) {
               ))}
             </AnimatePresence>
 
-            <p className="wtw__desc">{resultado.descripcion}</p>
+            <p className="wtw__desc">{resultado.tiempo}</p>
 
             <ul className="wtw-lista">
               <AnimatePresence initial={false}>

@@ -12,6 +12,8 @@ const r = recomendar(forecast.hourly,
   { perfilTermico: 'friolero', desplazamiento: 'andando', pielSensible: false });
 
 r.titular          // "Frío con lluvia por la tarde: abrigo y paraguas"
+r.clima            // "Frío con lluvia por la tarde" (titular sin prendas)
+r.tiempo           // solo el tiempo de la franja, sin ropa: es el texto que muestra la tarjeta
 r.nivelAbrigo      // 0 (mucho calor) … 6 (frío extremo): útil para colores o ilustraciones
 r.recomendaciones  // [{ id, nombre, emoji, categoria, prioridad, motivo }], imprescindibles primero
 r.avisos           // ["Rachas muy fuertes (75 km/h a las 15:00)…"]
