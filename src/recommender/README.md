@@ -28,7 +28,7 @@ r.descripcion      // "Entre las 08:00 y las 20:00 vas a notar frío (sensación
 
 `humidity` (0–100) es opcional en cada hora; si viene, se usa para el consejo de tejidos.
 
-Preferencias: `perfilTermico` (`friolero` | `normal` | `caluroso`),
+Preferencias: `estilo` (`arreglado`, por defecto, | `deportivo`), `perfilTermico` (`friolero` | `normal` | `caluroso`),
 `desplazamiento` (`andando` | `bici` | `transporte` | `coche`), `pielSensible`, `prefiereChubasquero`.
 
 Tests: `node --test 'src/recommender/*.test.ts'` (Node 22.18+).
@@ -60,7 +60,9 @@ Todos los umbrales están en el objeto `UMBRALES` para poder afinarlos sin tocar
 4. Los umbrales de lluvia, viento y calor de arriba son criterio propio, no un estándar.
    Los de UV siguen la escala de la OMS; con piel sensible bajan 1 punto.
 5. Prendas de cada nivel y umbrales de humedad (`CAPAS`, `HUMEDAD`): criterio propio.
-6. Las horas se comparan como hora local sin zona, igual que las devuelve Open-Meteo con `timezone=auto`.
+6. "Deportivo" = ir cómodo con ropa de deporte (chándal, sudadera, zapatillas), con los mismos umbrales
+   que arreglado: no baja el abrigo por hacer ejercicio. Prendas en `ropaDeportiva.ts`.
+7. Las horas se comparan como hora local sin zona, igual que las devuelve Open-Meteo con `timezone=auto`.
 
 ## Tarjeta "Qué llevar" (`WhatToWear.tsx`)
 
@@ -71,5 +73,6 @@ Todos los umbrales están en el objeto `UMBRALES` para poder afinarlos sin tocar
   hoy solo cuentan las horas que quedan). `construirFranja` en `franja.ts`.
 - Mini línea temporal con la sensación y la lluvia de cada hora fuera.
 - Titular, medidor de nivel de abrigo, avisos, descripción y prendas; toca una prenda para ver el motivo.
-- Preferencias (friolero, desplazamiento, piel sensible, chubasquero) y horas guardadas en `localStorage`
+- Pestañas Arreglado / Deportivo encima de las prendas: cambian solo la ropa, no el texto del tiempo.
+- Preferencias (estilo, friolero, desplazamiento, piel sensible, chubasquero) y horas guardadas en `localStorage`
   (`zalo.queLlevar.v1`). [SUPOSICIÓN] Por defecto sales a las 8:00 y vuelves a las 20:00.

@@ -172,3 +172,30 @@ test('clima y tiempo describen solo el tiempo, sin prendas', () => {
   assert.match(r.tiempo, /Humedad media del 88 %, así que el frío calará más\./);
   assert.doesNotMatch(r.tiempo, /Ponte|abrigo|jersey|No olvides/);
 });
+
+test('sin estilo elegido se recomienda ropa arreglada', () => {
+  const horas = dia(() => ({ apparentTemperature: 7 }));
+  assert.deepEqual(recomendar(horas, franja), recomendar(horas, franja, { estilo: 'arreglado' }));
+});
+
+test('deportivo: cambia la ropa en todos los niveles, pero no el abrigo ni el texto del tiempo', () => {
+  for (const t of [30, 23, 18, 13, 7, 2, -4]) {
+    const horas = dia(() => ({ apparentTemperature: t, humidity: 85 }));
+    const arreglado = recomendar(horas, franja);
+    const deportivo = recomendar(horas, franja, { estilo: 'deportivo' });
+    assert.equal(deportivo.nivelAbrigo, arreglado.nivelAbrigo);
+    assert.equal(deportivo.tiempo, arreglado.tiempo);
+    assert.equal(deportivo.clima, arreglado.clima);
+    const ropa = deportivo.recomendaciones.filter((x) => x.categoria === 'ropa').map((x) => x.nombre).join(', ');
+    assert.doesNotMatch(`${ropa} ${deportivo.descripcion}`, /jersey|camisa\b|vaquero|chaquetón|abrigo\b|lino|lana/i, `${t} °C`);
+    assert.equal(deportivo.recomendaciones.filter((x) => x.categoria === 'calzado').length, 1, `${t} °C`);
+  }
+});
+
+test('deportivo con mucha lluvia: zapatillas impermeables en lugar de las normales', () => {
+  for (const t of [30, 13, 2]) {
+    const r = recomendar(dia(() => ({ apparentTemperature: t, precipitationProbability: 90, precipitation: 0.5 })), franja, { estilo: 'deportivo' });
+    assert.deepEqual(r.recomendaciones.filter((x) => x.categoria === 'calzado').map((x) => x.nombre), ['Zapatillas impermeables']);
+    assert.ok(ids(r).includes('paraguas'));
+  }
+});

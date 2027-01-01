@@ -142,6 +142,20 @@
   line-height: 1.5;
 }
 
+/* Arreglado / Deportivo: pestañas a todo el ancho sobre las prendas */
+.wtw-estilo {
+  margin: var(--space-3) 0 var(--space-2);
+}
+.wtw-estilo .wtw-seg {
+  width: 100%;
+  flex-wrap: nowrap;
+}
+.wtw-estilo .wtw-seg__opt {
+  flex: 1;
+  padding-block: 10px;
+  font-size: 0.95rem;
+}
+
 .wtw-lista {
   list-style: none;
   margin: 0;
