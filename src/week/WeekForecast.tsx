@@ -27,6 +27,10 @@ export function WeekForecast({ forecast }: { forecast: Forecast }) {
   return (
     <GlassCard className="week">
       <h2 className="section-title">Esta semana</h2>
+      <div className="week__cols" aria-hidden>
+        <span className="week-day__min">Mín.</span>
+        <span className="week-day__max">Máx.</span>
+      </div>
       <ol className="week__list">
         {semana.map((d) => {
           const activo = abierto === d.date

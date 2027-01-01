@@ -14,11 +14,25 @@
 .week-day--open {
   background: rgba(255, 255, 255, 0.08);
 }
+.week__cols {
+  margin-inline: -8px;
+  padding-inline: 8px;
+  font-size: 0.72rem;
+}
+.week__cols .week-day__min {
+  grid-column: 3;
+}
+.week__cols .week-day__max {
+  grid-column: 5;
+}
+.week__cols,
 .week-day__btn {
   display: grid;
   grid-template-columns: 5.4rem 2.4rem 2rem minmax(0, 1fr) 2rem 0.8rem;
   align-items: center;
   gap: 6px;
+}
+.week-day__btn {
   width: 100%;
   min-height: 50px;
   padding: 5px 8px;
@@ -122,6 +136,7 @@
 
 /* Móviles muy estrechos: más sitio para la barra de temperatura. */
 @media (max-width: 359px) {
+  .week__cols,
   .week-day__btn {
     grid-template-columns: 4.8rem 2rem 1.8rem minmax(0, 1fr) 1.8rem;
     gap: 5px;
