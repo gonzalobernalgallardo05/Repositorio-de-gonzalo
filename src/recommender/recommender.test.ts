@@ -178,7 +178,7 @@ test('sin estilo elegido se recomienda ropa arreglada', () => {
   assert.deepEqual(recomendar(horas, franja), recomendar(horas, franja, { estilo: 'arreglado' }));
 });
 
-test('deportivo: cambia la ropa en todos los niveles, pero no el abrigo ni el texto del tiempo', () => {
+test('deportivo: cambia la ropa en todos los niveles, pero no el nivel ni el texto del tiempo', () => {
   for (const t of [30, 23, 18, 13, 7, 2, -4]) {
     const horas = dia(() => ({ apparentTemperature: t, humidity: 85 }));
     const arreglado = recomendar(horas, franja);
@@ -192,19 +192,44 @@ test('deportivo: cambia la ropa en todos los niveles, pero no el abrigo ni el te
   }
 });
 
-test('deportivo con mucha lluvia: zapatillas impermeables en lugar de las normales', () => {
+test('deportivo con lluvia: chaqueta ligera y buen agarre, nunca paraguas', () => {
   for (const t of [30, 13, 2]) {
     const r = recomendar(dia(() => ({ apparentTemperature: t, precipitationProbability: 90, precipitation: 0.5 })), franja, { estilo: 'deportivo' });
-    assert.deepEqual(r.recomendaciones.filter((x) => x.categoria === 'calzado').map((x) => x.nombre), ['Zapatillas impermeables']);
-    assert.ok(ids(r).includes('paraguas'));
+    assert.deepEqual(r.recomendaciones.filter((x) => x.categoria === 'calzado').map((x) => x.nombre), ['Zapatillas con buen agarre']);
+    assert.ok(!ids(r).includes('paraguas'));
+    assert.ok(!ids(r).includes('cortavientos'), 'una sola chaqueta');
+    assert.equal(r.recomendaciones.find((x) => x.id === 'chubasquero')?.prioridad, t > 15 ? 'opcional' : 'recomendado');
   }
 });
 
+test('deportivo: pocas capas, como los corredores', () => {
+  const en = (t: number) => recomendar(dia(() => ({ apparentTemperature: t })), franja, { estilo: 'deportivo' });
+  for (const t of [30, 20, 12, 7]) {
+    assert.equal(en(t).conjunto.capaMedia, null, `${t} °C`);
+    assert.equal(en(t).conjunto.capaExterior, null, `${t} °C`);
+  }
+  assert.ok(ids(en(12)).includes('pantalon-corto'));
+  assert.equal(en(12).conjunto.manga, 'corta');
+  for (const t of [30, 12, 7, 2, -4, -15]) {
+    assert.ok(!ids(en(t)).some((id) => ['abrigo', 'abrigo-invierno', 'chaqueta-entretiempo'].includes(id)), `${t} °C`);
+  }
+  assert.ok(en(-20).avisos.some((a) => a.includes('a cubierto')));
+});
+
+test('deportivo: cuenta la sensación media, no la hora más fría', () => {
+  const r = recomendar(dia((h) => ({ apparentTemperature: h === 8 ? 4 : 13 })), franja, { estilo: 'deportivo' });
+  assert.ok(ids(r).includes('camiseta'));
+  assert.ok(!ids(r).includes('capas'));
+});
+
 test('manga corta, larga o enguatada según el frío, en los dos estilos', () => {
-  const casos = [[30, 'corta'], [23, 'corta'], [18, 'larga'], [13, 'larga'], [7, 'larga'], [2, 'enguatada'], [-4, 'enguatada']] as const;
+  const casos = {
+    arreglado: [[30, 'corta'], [23, 'corta'], [18, 'larga'], [13, 'larga'], [7, 'larga'], [2, 'enguatada'], [-4, 'enguatada']],
+    deportivo: [[30, 'corta'], [23, 'corta'], [18, 'corta'], [13, 'corta'], [7, 'larga'], [2, 'larga'], [-4, 'enguatada']],
+  } as const;
   const interiores = ['camiseta-ligera', 'camiseta', 'manga-larga', 'capa-termica'];
   for (const estilo of ['arreglado', 'deportivo'] as const) {
-    for (const [t, manga] of casos) {
+    for (const [t, manga] of casos[estilo]) {
       const r = recomendar(dia(() => ({ apparentTemperature: t })), franja, { estilo });
       assert.equal(r.conjunto.manga, manga, `${estilo} ${t} °C`);
       const interior = r.recomendaciones.filter((x) => interiores.includes(x.id));

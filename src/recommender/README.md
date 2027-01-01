@@ -37,7 +37,7 @@ Tests: `node --test 'src/recommender/*.test.ts'` (Node 22.18+).
 
 - **Ropa:** según la sensación térmica **mínima** de la franja (la ropa la llevas todo el rato),
   ajustada a tu perfil. Si la sensación varía 8 °C o más, añade "ve por capas".
-- **Manga (`conjunto.manga`):** corta desde 21 °C de sensación percibida (niveles 0–1), larga de 5 a 21 °C,
+- **Manga (`conjunto.manga`, estilo arreglado):** corta desde 21 °C de sensación percibida (niveles 0–1), larga de 5 a 21 °C,
   enguatada por debajo de 5 °C. Si luego sube a 21 °C o más (con 8 °C de oscilación), corta debajo de las capas.
 - **Alternativas:** cada prenda puede traer `alternativas` (jersey → sudadera, cárdigan…): se elige una.
 - **Lluvia:** ≥ 60 % o ≥ 1 mm → paraguas imprescindible; 30–59 % → plegable opcional;
@@ -63,8 +63,9 @@ Todos los umbrales están en el objeto `UMBRALES` para poder afinarlos sin tocar
 4. Los umbrales de lluvia, viento y calor de arriba son criterio propio, no un estándar.
    Los de UV siguen la escala de la OMS; con piel sensible bajan 1 punto.
 5. Prendas de cada nivel y umbrales de humedad (`CAPAS`, `HUMEDAD`): criterio propio.
-6. "Deportivo" = ir cómodo con ropa de deporte (chándal, sudadera, zapatillas), con los mismos umbrales
-   que arreglado: no baja el abrigo por hacer ejercicio. Prendas en `ropaDeportiva.ts`.
+6. "Deportivo" = ropa para hacer deporte. Usa `UMBRALES.bandasDeporte` con la sensación **media** de la franja
+   (≥25 tirantes, 10–25 manga corta y pantalón corto, 5–10 manga larga y mallas, 0–5 térmica y cortavientos,
+   <0 enguatada), sin paraguas ni consejo de capas. Fuentes y prendas en `ropaDeportiva.ts`.
 7. Las horas se comparan como hora local sin zona, igual que las devuelve Open-Meteo con `timezone=auto`.
 
 ## Tarjeta "Qué llevar" (`WhatToWear.tsx`)

@@ -43,7 +43,7 @@ export type Desplazamiento = 'andando' | 'bici' | 'transporte' | 'coche';
 export type Estilo = 'arreglado' | 'deportivo';
 
 export interface Preferencias {
-  /** Ropa arreglada o deportiva. Por defecto 'arreglado'. */
+  /** Ropa arreglada o para hacer deporte. Por defecto 'arreglado'. */
   estilo?: Estilo;
   /** Cómo sientes el frío. Por defecto 'normal'. */
   perfilTermico?: PerfilTermico;
@@ -157,6 +157,21 @@ export const UMBRALES = {
     { desde: 0, nivel: 5 },
     { desde: -Infinity, nivel: 6 },
   ],
+  /**
+   * Bandas del estilo deportivo, según la sensación media de la franja. Ya cuentan con que al moverte
+   * entras en calor: salen de guías para corredores (fuentes en ropaDeportiva.ts).
+   */
+  bandasDeporte: [
+    { desde: 25, nivel: 0 },
+    { desde: 15, nivel: 1 },
+    { desde: 10, nivel: 2 },
+    { desde: 5, nivel: 3 },
+    { desde: 0, nivel: 4 },
+    { desde: -10, nivel: 5 },
+    { desde: -Infinity, nivel: 6 },
+  ],
+  /** Por debajo de esta sensación, Mayo Clinic aconseja entrenar a cubierto. */
+  deporteACubierto: -18,
   /** [SUPOSICIÓN] Si la sensación varía 8 °C o más, conviene ir por capas. */
   oscilacionCapas: 8,
   lluvia: {
@@ -241,8 +256,8 @@ function maxPor<T>(xs: T[], f: (x: T) => number): T {
   return xs.reduce((a, b) => (f(b) > f(a) ? b : a));
 }
 
-function nivelPorSensacion(t: number): number {
-  return UMBRALES.bandas.find((b) => t >= b.desde)!.nivel;
+function nivelPorSensacion(t: number, bandas = UMBRALES.bandas): number {
+  return bandas.find((b) => t >= b.desde)!.nivel;
 }
 
 const ROPA_POR_NIVEL: Record<number, Omit<Recomendacion, 'motivo'>[]> = {
@@ -364,10 +379,22 @@ export function recomendar(
   const ajusteTexto =
     ajuste === 0 ? '' : ` (para ti, ${es(resumen.sensacionPercibidaMin)} °C)`;
   const motivoFrio = `Sensación mínima de ${es(resumen.sensacionMin)} °C a las ${hhmm(horaFria.time)}${ajusteTexto}`;
-  for (const prenda of (deportivo ? ROPA_DEPORTIVA_POR_NIVEL : ROPA_POR_NIVEL)[nivel]) poner({ ...prenda, motivo: motivoFrio });
+  const sensacionMedia = redondear(enFranja.reduce((s, h) => s + h.apparentTemperature, 0) / enFranja.length);
+  const nivelDeporte = nivelPorSensacion(sensacionMedia + ajuste, UMBRALES.bandasDeporte);
+  if (deportivo) {
+    const motivo = `Sensación media de ${es(sensacionMedia)} °C; al moverte notarás unos 5-10 °C más`;
+    for (const prenda of ROPA_DEPORTIVA_POR_NIVEL[nivelDeporte]) {
+      poner({ ...prenda, motivo: prenda.id === 'sudadera-despues' ? 'Al parar te enfrías rápido; durante el ejercicio te sobra' : motivo });
+    }
+    if (resumen.sensacionMin < UMBRALES.deporteACubierto) {
+      avisos.push(`Sensación de ${es(resumen.sensacionMin)} °C a las ${hhmm(horaFria.time)}: mejor entrena a cubierto.`);
+    }
+  } else {
+    for (const prenda of ROPA_POR_NIVEL[nivel]) poner({ ...prenda, motivo: motivoFrio });
+  }
 
   const oscilacion = resumen.sensacionPercibidaMax - resumen.sensacionPercibidaMin;
-  if (oscilacion >= UMBRALES.oscilacionCapas && nivelCalido < nivel) {
+  if (!deportivo && oscilacion >= UMBRALES.oscilacionCapas && nivelCalido < nivel) {
     poner({
       id: 'capas',
       nombre: 'Ve por capas fáciles de quitar',
@@ -382,8 +409,8 @@ export function recomendar(
       quitar('capa-termica');
       poner({
         id: 'camiseta',
-        nombre: deportivo ? 'Camiseta técnica de manga corta debajo' : 'Camiseta de manga corta debajo',
-        emoji: deportivo ? '🎽' : '👕',
+        nombre: 'Camiseta de manga corta debajo',
+        emoji: '👕',
         categoria: 'ropa',
         prioridad: 'imprescindible',
         motivo: `A las ${hhmm(horaCalida.time)} la sensación sube a ${es(resumen.sensacionMax)} °C`,
@@ -425,7 +452,18 @@ export function recomendar(
 
   if (llueveSeguro || llueveQuiza) {
     const prioridad: Prioridad = llueveSeguro ? 'imprescindible' : 'opcional';
-    if (sinParaguas) {
+    if (deportivo) {
+      // Haciendo deporte no se lleva paraguas; con más de 15 °C mojarse no enfría y la chaqueta da calor.
+      quitar('cortavientos');
+      poner({
+        id: 'chubasquero',
+        nombre: 'Chaqueta impermeable ligera',
+        emoji: '🌧️',
+        categoria: 'ropa',
+        prioridad: llueveSeguro && nivelDeporte >= 2 ? 'recomendado' : 'opcional',
+        motivo: motivoLluvia,
+      });
+    } else if (sinParaguas) {
       const porque = ventoso
         ? `rachas de ${es(resumen.rachaMax)} km/h, el paraguas no aguantará`
         : desplazamiento === 'bici'
@@ -454,7 +492,7 @@ export function recomendar(
     for (const id of ['calzado-transpirable', 'zapatillas', 'calzado-cerrado', 'botas']) quitar(id);
     poner({
       id: 'calzado-impermeable',
-      nombre: deportivo ? 'Zapatillas impermeables' : nivel >= 4 ? 'Botas impermeables' : 'Calzado impermeable',
+      nombre: deportivo ? 'Zapatillas con buen agarre' : nivel >= 4 ? 'Botas impermeables' : 'Calzado impermeable',
       emoji: '🥾',
       categoria: 'calzado',
       prioridad: 'recomendado',
@@ -467,11 +505,11 @@ export function recomendar(
   if (
     (resumen.vientoMax >= V.vientoCortavientos || resumen.rachaMax >= V.rachaCortavientos) &&
     !recs.has('chubasquero') &&
-    nivel >= 1
+    (deportivo ? nivelDeporte >= 2 : nivel >= 1)
   ) {
     poner({
       id: 'cortavientos',
-      nombre: 'Cortavientos',
+      nombre: deportivo ? 'Cortavientos ligero' : 'Cortavientos',
       emoji: '🌬️',
       categoria: 'ropa',
       prioridad: 'recomendado',
@@ -509,7 +547,7 @@ export function recomendar(
   }
 
   // --- Desplazamiento --------------------------------------------------------
-  if (desplazamiento === 'bici' && nivel >= 3) {
+  if (!deportivo && desplazamiento === 'bici' && nivel >= 3) {
     poner({ id: 'guantes', nombre: 'Guantes', emoji: '🧤', categoria: 'accesorio', prioridad: 'recomendado', motivo: 'En bici las manos se enfrían rápido' });
   }
 
@@ -526,6 +564,7 @@ export function recomendar(
     ...describirConjunto({
       deportivo,
       nivel,
+      nivelDeporte,
       nivelCalido,
       oscilacion,
       llueveSeguro,
@@ -569,7 +608,7 @@ function construirTitular(
   recs: Map<string, Recomendacion>,
 ): string {
 
-  const clave = ['abrigo-invierno', 'abrigo', 'chaqueta-entretiempo', 'chaqueta-fina', 'camiseta', 'camiseta-ligera']
+  const clave = ['abrigo-invierno', 'abrigo', 'chaqueta-entretiempo', 'chaqueta-fina', 'camiseta', 'camiseta-ligera', 'manga-larga', 'capa-termica']
     .map((id) => recs.get(id))
     .find(Boolean);
   const llevar = [clave?.nombre.toLowerCase()];
@@ -604,6 +643,7 @@ const HUMEDAD = { altaFrio: 80, altaCalor: 65, baja: 30 };
 
 interface ContextoConjunto {
   deportivo: boolean;
+  nivelDeporte: number;
   nivel: number;
   nivelCalido: number;
   oscilacion: number;
@@ -632,25 +672,27 @@ function unirLista(xs: string[]): string {
 }
 
 function describirConjunto(c: ContextoConjunto): { conjunto: Conjunto; descripcion: string; tiempo: string } {
-  const capas = c.deportivo ? CAPAS_DEPORTIVAS : CAPAS;
-  const base = capas[c.nivel];
+  const base = c.deportivo ? CAPAS_DEPORTIVAS[c.nivelDeporte] : CAPAS[c.nivel];
   const r = c.resumen;
   let capaExterior = base.capaExterior;
   let calzado = base.calzado;
   let { parteArriba, manga } = base;
-  if (c.oscilacion >= UMBRALES.oscilacionCapas && c.nivelCalido <= 1 && c.nivel > c.nivelCalido) {
-    ({ parteArriba, manga } = capas[1]);
+  if (!c.deportivo && c.oscilacion >= UMBRALES.oscilacionCapas && c.nivelCalido <= 1 && c.nivel > c.nivelCalido) {
+    ({ parteArriba, manga } = CAPAS[1]);
   }
 
   // Lluvia y viento cambian la capa de fuera.
-  if (c.impermeable) {
+  if (c.deportivo) {
+    if (c.impermeable) capaExterior = 'una chaqueta impermeable ligera';
+    else if (c.cortavientos) capaExterior ??= 'un cortavientos ligero';
+  } else if (c.impermeable) {
     capaExterior = c.nivel >= 4 ? `${capaExterior} impermeable, o un chubasquero encima` : 'un chubasquero o chaqueta impermeable con capucha';
   } else if (c.cortavientos) {
     capaExterior = c.nivel >= 3 ? `${capaExterior} que corte el viento` : 'un cortavientos ligero';
   } else if (c.llueveSeguro && capaExterior && c.nivel >= 3) {
     capaExterior = `${capaExterior}, mejor si repele el agua`;
   }
-  if (c.calzadoImpermeable) calzado = c.deportivo ? 'zapatillas impermeables' : c.nivel >= 4 ? 'botas o botines impermeables' : 'calzado impermeable (nada de lona)';
+  if (c.calzadoImpermeable) calzado = c.deportivo ? 'zapatillas con buen agarre' : c.nivel >= 4 ? 'botas o botines impermeables' : 'calzado impermeable (nada de lona)';
 
   // Humedad: no cambia el nivel (la sensación térmica ya la incluye) sino los tejidos.
   let tejidos: string | null = null;
@@ -693,8 +735,8 @@ function describirConjunto(c: ContextoConjunto): { conjunto: Conjunto; descripci
   frases.push(`${ropa}.`);
   frases.push(`Abajo, ${quitarArticulo(conjunto.parteAbajo)}, y de calzado, ${conjunto.calzado}.`);
 
-  if (c.oscilacion >= UMBRALES.oscilacionCapas && c.nivelCalido < c.nivel) {
-    const calido = capas[c.nivelCalido];
+  if (!c.deportivo && c.oscilacion >= UMBRALES.oscilacionCapas && c.nivelCalido < c.nivel) {
+    const calido = CAPAS[c.nivelCalido];
     const quitar = [calido.capaExterior ? null : base.capaExterior, calido.capaMedia ? null : base.capaMedia].filter(Boolean) as string[];
     const quitarTexto = quitar.length ? `podrás quitarte ${unirLista(quitar.map(articuloDefinido))}` : 'te sobrará algo de ropa';
     frases.push(`Hacia las ${c.horaCalida} la sensación sube a ${es(r.sensacionMax)} °C y ${quitarTexto}, así que mejor capas fáciles de quitar.`);
