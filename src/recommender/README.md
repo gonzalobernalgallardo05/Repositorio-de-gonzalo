@@ -15,10 +15,10 @@ r.titular          // "Frío con lluvia por la tarde: abrigo y paraguas"
 r.clima            // "Frío con lluvia por la tarde" (titular sin prendas)
 r.tiempo           // solo el tiempo de la franja, sin ropa: es el texto que muestra la tarjeta
 r.nivelAbrigo      // 0 (mucho calor) … 6 (frío extremo): útil para colores o ilustraciones
-r.recomendaciones  // [{ id, nombre, emoji, categoria, prioridad, motivo }], imprescindibles primero
+r.recomendaciones  // [{ id, nombre, emoji, categoria, prioridad, motivo, alternativas? }], imprescindibles primero
 r.avisos           // ["Rachas muy fuertes (75 km/h a las 15:00)…"]
 r.resumen          // mín/máx de sensación, lluvia, viento, UV y humedad media de la franja
-r.conjunto         // { parteArriba, capaMedia, capaExterior, parteAbajo, calzado, complementos, tejidos }
+r.conjunto         // { parteArriba, manga, capaMedia, capaExterior, parteAbajo, calzado, complementos, tejidos }
 r.descripcion      // "Entre las 08:00 y las 20:00 vas a notar frío (sensación 7 °C) y se espera lluvia
                    //  por la tarde. Ponte una camiseta de manga larga, encima un jersey grueso y, por fuera,
                    //  un chaquetón o abrigo, mejor si repele el agua. Abajo, pantalón largo grueso, y de
@@ -28,7 +28,7 @@ r.descripcion      // "Entre las 08:00 y las 20:00 vas a notar frío (sensación
 
 `humidity` (0–100) es opcional en cada hora; si viene, se usa para el consejo de tejidos.
 
-Preferencias: `perfilTermico` (`friolero` | `normal` | `caluroso`),
+Preferencias: `estilo` (`arreglado`, por defecto, | `deportivo`), `perfilTermico` (`friolero` | `normal` | `caluroso`),
 `desplazamiento` (`andando` | `bici` | `transporte` | `coche`), `pielSensible`, `prefiereChubasquero`.
 
 Tests: `node --test 'src/recommender/*.test.ts'` (Node 22.18+).
@@ -37,6 +37,9 @@ Tests: `node --test 'src/recommender/*.test.ts'` (Node 22.18+).
 
 - **Ropa:** según la sensación térmica **mínima** de la franja (la ropa la llevas todo el rato),
   ajustada a tu perfil. Si la sensación varía 8 °C o más, añade "ve por capas".
+- **Manga (`conjunto.manga`, estilo arreglado):** corta desde 21 °C de sensación percibida (niveles 0–1), larga de 5 a 21 °C,
+  enguatada por debajo de 5 °C. Si luego sube a 21 °C o más (con 8 °C de oscilación), corta debajo de las capas.
+- **Alternativas:** cada prenda puede traer `alternativas` (jersey → sudadera, cárdigan…): se elige una.
 - **Lluvia:** ≥ 60 % o ≥ 1 mm → paraguas imprescindible; 30–59 % → plegable opcional;
   ≥ 3 mm acumulados → calzado impermeable. Con rachas ≥ 40 km/h, en bici o si lo prefieres → chubasquero.
 - **Viento:** medio ≥ 25 km/h o rachas ≥ 50 → cortavientos; rachas ≥ 70 → aviso.
@@ -60,7 +63,10 @@ Todos los umbrales están en el objeto `UMBRALES` para poder afinarlos sin tocar
 4. Los umbrales de lluvia, viento y calor de arriba son criterio propio, no un estándar.
    Los de UV siguen la escala de la OMS; con piel sensible bajan 1 punto.
 5. Prendas de cada nivel y umbrales de humedad (`CAPAS`, `HUMEDAD`): criterio propio.
-6. Las horas se comparan como hora local sin zona, igual que las devuelve Open-Meteo con `timezone=auto`.
+6. "Deportivo" = ropa para hacer deporte. Usa `UMBRALES.bandasDeporte` con la sensación **media** de la franja
+   (≥25 tirantes, 10–25 manga corta y pantalón corto, 5–10 manga larga y mallas, 0–5 térmica y cortavientos,
+   <0 enguatada), sin paraguas ni consejo de capas. Fuentes y prendas en `ropaDeportiva.ts`.
+7. Las horas se comparan como hora local sin zona, igual que las devuelve Open-Meteo con `timezone=auto`.
 
 ## Tarjeta "Qué llevar" (`WhatToWear.tsx`)
 
@@ -71,5 +77,6 @@ Todos los umbrales están en el objeto `UMBRALES` para poder afinarlos sin tocar
   hoy solo cuentan las horas que quedan). `construirFranja` en `franja.ts`.
 - Mini línea temporal con la sensación y la lluvia de cada hora fuera.
 - Titular, medidor de nivel de abrigo, avisos, descripción y prendas; toca una prenda para ver el motivo.
-- Preferencias (friolero, desplazamiento, piel sensible, chubasquero) y horas guardadas en `localStorage`
+- Pestañas Arreglado / Deportivo encima de las prendas: cambian solo la ropa, no el texto del tiempo.
+- Preferencias (estilo, friolero, desplazamiento, piel sensible, chubasquero) y horas guardadas en `localStorage`
   (`zalo.queLlevar.v1`). [SUPOSICIÓN] Por defecto sales a las 8:00 y vuelves a las 20:00.

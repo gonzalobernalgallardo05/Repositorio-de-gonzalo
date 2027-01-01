@@ -7,6 +7,7 @@ import {
   horasEnFranja,
   recomendar,
   type Desplazamiento,
+  type Estilo,
   type HourlyWeather,
   type PerfilTermico,
   type Preferencias,
@@ -27,7 +28,7 @@ interface Ajustes extends Preferencias {
 
 const CLAVE = 'zalo.queLlevar.v1'
 /** [SUPOSICIÓN] Por defecto: sales a las 8 y vuelves a las 20. */
-const POR_DEFECTO: Ajustes = { salida: 8, vuelta: 20, perfilTermico: 'normal', desplazamiento: 'andando' }
+const POR_DEFECTO: Ajustes = { salida: 8, vuelta: 20, estilo: 'arreglado', perfilTermico: 'normal', desplazamiento: 'andando' }
 
 function cargarAjustes(): Ajustes {
   try {
@@ -38,6 +39,10 @@ function cargarAjustes(): Ajustes {
   }
 }
 
+const ESTILOS: { valor: Estilo; emoji: string; texto: string }[] = [
+  { valor: 'arreglado', emoji: '👔', texto: 'Arreglado' },
+  { valor: 'deportivo', emoji: '🏃', texto: 'Deportivo' },
+]
 const PERFILES: { valor: PerfilTermico; emoji: string; texto: string }[] = [
   { valor: 'friolero', emoji: '🥶', texto: 'Friolero' },
   { valor: 'normal', emoji: '🙂', texto: 'Normal' },
@@ -214,6 +219,10 @@ export function WhatToWear({ hourly, now }: Props) {
 
             <p className="wtw__desc">{resultado.tiempo}</p>
 
+            <div className="wtw-estilo">
+              <Segmentado id="wtw-estilo" etiqueta="Estilo de ropa" opciones={ESTILOS} valor={ajustes.estilo ?? 'arreglado'} onChange={(v) => cambiar({ estilo: v })} />
+            </div>
+
             <ul className="wtw-lista">
               <AnimatePresence initial={false}>
                 {resultado.recomendaciones.map((r) => (
@@ -236,7 +245,10 @@ export function WhatToWear({ hourly, now }: Props) {
                       <span className="wtw-item__emoji" aria-hidden>
                         {r.emoji}
                       </span>
-                      <span className="wtw-item__nombre">{r.nombre}</span>
+                      <span className="wtw-item__nombre">
+                        {r.nombre}
+                        {r.alternativas && <span className="wtw-item__alt">o {r.alternativas.join(' · ').toLowerCase()}</span>}
+                      </span>
                       {r.prioridad === 'imprescindible' && <span className="wtw-item__tag">Imprescindible</span>}
                       {r.prioridad === 'opcional' && <span className="wtw-item__tag wtw-item__tag--soft">Por si acaso</span>}
                     </motion.button>

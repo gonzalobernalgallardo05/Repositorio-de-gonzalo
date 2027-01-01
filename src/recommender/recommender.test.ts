@@ -172,3 +172,86 @@ test('clima y tiempo describen solo el tiempo, sin prendas', () => {
   assert.match(r.tiempo, /Humedad media del 88 %, así que el frío calará más\./);
   assert.doesNotMatch(r.tiempo, /Ponte|abrigo|jersey|No olvides/);
 });
+
+test('sin estilo elegido se recomienda ropa arreglada', () => {
+  const horas = dia(() => ({ apparentTemperature: 7 }));
+  assert.deepEqual(recomendar(horas, franja), recomendar(horas, franja, { estilo: 'arreglado' }));
+});
+
+test('deportivo: cambia la ropa en todos los niveles, pero no el nivel ni el texto del tiempo', () => {
+  for (const t of [30, 23, 18, 13, 7, 2, -4]) {
+    const horas = dia(() => ({ apparentTemperature: t, humidity: 85 }));
+    const arreglado = recomendar(horas, franja);
+    const deportivo = recomendar(horas, franja, { estilo: 'deportivo' });
+    assert.equal(deportivo.nivelAbrigo, arreglado.nivelAbrigo);
+    assert.equal(deportivo.tiempo, arreglado.tiempo);
+    assert.equal(deportivo.clima, arreglado.clima);
+    const ropa = deportivo.recomendaciones.filter((x) => x.categoria === 'ropa').flatMap((x) => [x.nombre, ...(x.alternativas ?? [])]).join(', ');
+    assert.doesNotMatch(`${ropa} ${deportivo.descripcion}`, /jersey|camisa\b|vaquero|chaquetón|abrigo\b|lino|lana/i, `${t} °C`);
+    assert.equal(deportivo.recomendaciones.filter((x) => x.categoria === 'calzado').length, 1, `${t} °C`);
+  }
+});
+
+test('deportivo con lluvia: chaqueta ligera y buen agarre, nunca paraguas', () => {
+  for (const t of [30, 13, 2]) {
+    const r = recomendar(dia(() => ({ apparentTemperature: t, precipitationProbability: 90, precipitation: 0.5 })), franja, { estilo: 'deportivo' });
+    assert.deepEqual(r.recomendaciones.filter((x) => x.categoria === 'calzado').map((x) => x.nombre), ['Zapatillas con buen agarre']);
+    assert.ok(!ids(r).includes('paraguas'));
+    assert.ok(!ids(r).includes('cortavientos'), 'una sola chaqueta');
+    assert.equal(r.recomendaciones.find((x) => x.id === 'chubasquero')?.prioridad, t > 15 ? 'opcional' : 'recomendado');
+  }
+});
+
+test('deportivo: pocas capas, como los corredores', () => {
+  const en = (t: number) => recomendar(dia(() => ({ apparentTemperature: t })), franja, { estilo: 'deportivo' });
+  for (const t of [30, 20, 12, 7]) {
+    assert.equal(en(t).conjunto.capaMedia, null, `${t} °C`);
+    assert.equal(en(t).conjunto.capaExterior, null, `${t} °C`);
+  }
+  assert.ok(ids(en(12)).includes('pantalon-corto'));
+  assert.equal(en(12).conjunto.manga, 'corta');
+  for (const t of [30, 12, 7, 2, -4, -15]) {
+    assert.ok(!ids(en(t)).some((id) => ['abrigo', 'abrigo-invierno', 'chaqueta-entretiempo'].includes(id)), `${t} °C`);
+  }
+  assert.ok(en(-20).avisos.some((a) => a.includes('a cubierto')));
+});
+
+test('deportivo: cuenta la sensación media, no la hora más fría', () => {
+  const r = recomendar(dia((h) => ({ apparentTemperature: h === 8 ? 4 : 13 })), franja, { estilo: 'deportivo' });
+  assert.ok(ids(r).includes('camiseta'));
+  assert.ok(!ids(r).includes('capas'));
+});
+
+test('manga corta, larga o enguatada según el frío, en los dos estilos', () => {
+  const casos = {
+    arreglado: [[30, 'corta'], [23, 'corta'], [18, 'larga'], [13, 'larga'], [7, 'larga'], [2, 'enguatada'], [-4, 'enguatada']],
+    deportivo: [[30, 'corta'], [23, 'corta'], [18, 'corta'], [13, 'corta'], [7, 'larga'], [2, 'larga'], [-4, 'enguatada']],
+  } as const;
+  const interiores = ['camiseta-ligera', 'camiseta', 'manga-larga', 'capa-termica'];
+  for (const estilo of ['arreglado', 'deportivo'] as const) {
+    for (const [t, manga] of casos[estilo]) {
+      const r = recomendar(dia(() => ({ apparentTemperature: t })), franja, { estilo });
+      assert.equal(r.conjunto.manga, manga, `${estilo} ${t} °C`);
+      const interior = r.recomendaciones.filter((x) => interiores.includes(x.id));
+      assert.equal(interior.length, 1, `${estilo} ${t} °C`);
+      assert.equal(r.recomendaciones[0], interior[0], 'la camiseta va la primera');
+      assert.match([interior[0].nombre, ...(interior[0].alternativas ?? [])].join(' '), new RegExp(manga, 'i'), `${estilo} ${t} °C`);
+    }
+  }
+});
+
+test('si luego hace calor, manga corta debajo en vez de larga', () => {
+  const r = recomendar(dia((h) => ({ apparentTemperature: h < 11 ? 8 : 24 })), franja);
+  assert.ok(ids(r).includes('camiseta'));
+  assert.ok(!ids(r).includes('manga-larga'));
+  assert.equal(r.conjunto.manga, 'corta');
+  assert.match(r.descripcion, /Ponte una camiseta de manga corta/);
+});
+
+test('jerseys y sudaderas como alternativas cuando hace fresco o frío', () => {
+  for (const t of [13, 7, 2]) {
+    const capa = recomendar(dia(() => ({ apparentTemperature: t })), franja).recomendaciones.find((x) => x.id === 'jersey');
+    assert.match(capa!.nombre, /jersey/i);
+    assert.ok(capa!.alternativas!.some((a) => /sudadera/i.test(a)), `${t} °C`);
+  }
+});
