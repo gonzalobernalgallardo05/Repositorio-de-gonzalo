@@ -5,24 +5,12 @@ import { AnimatedNumber, GlassCard, SkyBackground } from '@/components'
 import { UpdatePrompt } from '@/pwa/UpdatePrompt'
 import { WhatToWear } from '@/recommender'
 import { getSkyTheme, skyFromWmo } from '@/theme/sky'
-import { describeUv, describeWeather, upcomingHours, useForecast, useGeolocation, windDirectionLabel, type WeatherIcon } from '@/weather'
+import { weatherEmoji } from '@/theme/weatherEmoji'
+import { describeUv, describeWeather, upcomingHours, useForecast, useGeolocation, windDirectionLabel } from '@/weather'
+import { WeekForecast } from '@/week'
 import './App.css'
 
 const hourLabel = (iso: string) => iso.slice(11, 13) + ' h'
-
-const ICONOS: Record<WeatherIcon, { day: string; night: string }> = {
-  clear: { day: '☀️', night: '🌙' },
-  'partly-cloudy': { day: '⛅', night: '☁️' },
-  cloudy: { day: '☁️', night: '☁️' },
-  fog: { day: '🌫️', night: '🌫️' },
-  drizzle: { day: '🌦️', night: '🌧️' },
-  rain: { day: '🌧️', night: '🌧️' },
-  'freezing-rain': { day: '🧊', night: '🧊' },
-  snow: { day: '❄️', night: '❄️' },
-  showers: { day: '🌦️', night: '🌧️' },
-  thunderstorm: { day: '⛈️', night: '⛈️' },
-}
-const icono = (code: number, isDay: boolean) => ICONOS[describeWeather(code).icon][isDay ? 'day' : 'night']
 
 export function App() {
   const { place, status: geoStatus, following, locate } = useGeolocation()
@@ -62,7 +50,7 @@ export function App() {
                   animate={{ scale: 1, rotate: 0, opacity: 1 }}
                   transition={{ type: 'spring', stiffness: 260, damping: 14 }}
                 >
-                  {icono(current.weatherCode, isDay)}
+                  {weatherEmoji(current.weatherCode, isDay)}
                 </motion.span>
                 <p className="hero__temp">
                   <AnimatedNumber value={current.temperature} />
@@ -146,7 +134,7 @@ export function App() {
               {hours.map((h) => (
                 <li key={h.time} className="hour">
                   <span className="hour__time">{hourLabel(h.time)}</span>
-                  <span className="hour__icon" aria-hidden>{icono(h.weatherCode, h.isDay)}</span>
+                  <span className="hour__icon" aria-hidden>{weatherEmoji(h.weatherCode, h.isDay)}</span>
                   <span className="hour__temp">{Math.round(h.temperature)}°</span>
                   <span className="hour__rain">{h.precipitationProbability >= 10 ? `${Math.round(h.precipitationProbability)}%` : ' '}</span>
                 </li>
@@ -154,6 +142,8 @@ export function App() {
             </ol>
           </GlassCard>
         )}
+
+        {data && <WeekForecast forecast={data} />}
 
         {data && <WhatToWear hourly={data.hourly} now={data.current.time} />}
       </motion.main>
