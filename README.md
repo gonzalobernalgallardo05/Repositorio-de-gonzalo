@@ -26,6 +26,7 @@ src/
   theme/        Temas de cielo por tiempo y día/noche, y traducción de códigos WMO
   styles/       Tokens de diseño (colores, radios, espacios) y estilos globales
   pwa/          Aviso de "lista sin conexión" / "versión nueva"
+  week/         Apartado "Esta semana": siete días desplegables con sus horas
   weather/      Cliente de Open-Meteo y hooks de previsión (en desarrollo)
   recommender/  Recomendador de ropa, TypeScript puro (en desarrollo)
 ```

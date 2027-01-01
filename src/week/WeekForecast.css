@@ -1,0 +1,150 @@
+.week__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.week-day {
+  border-radius: var(--radius-md);
+  margin-inline: -8px;
+  transition: background 0.25s ease;
+}
+.week-day + .week-day {
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+.week-day--open {
+  background: rgba(255, 255, 255, 0.08);
+}
+.week__cols {
+  margin-inline: -8px;
+  padding-inline: 8px;
+  font-size: 0.72rem;
+}
+.week__cols .week-day__min {
+  grid-column: 3;
+}
+.week__cols .week-day__max {
+  grid-column: 5;
+}
+.week__cols,
+.week-day__btn {
+  display: grid;
+  grid-template-columns: 5.4rem 2.4rem 2rem minmax(0, 1fr) 2rem 0.8rem;
+  align-items: center;
+  gap: 6px;
+}
+.week-day__btn {
+  width: 100%;
+  min-height: 50px;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  text-align: left;
+  text-shadow: inherit;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.week-day__name {
+  display: grid;
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.week-day__name small {
+  font-size: 0.72rem;
+  font-weight: 500;
+  opacity: 0.85;
+}
+.week-day__sky {
+  display: grid;
+  justify-items: center;
+  font-size: 1.3rem;
+  line-height: 1.15;
+}
+.week-day__sky small {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: #9fdcff;
+}
+.week-day__min,
+.week-day__max {
+  font-weight: 700;
+  text-align: right;
+}
+.week-day__min {
+  color: #a8dcff;
+}
+.week-day__max {
+  color: #ffd27a;
+}
+.week-day__track {
+  position: relative;
+  height: 7px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.14);
+}
+.week-day__bar {
+  position: absolute;
+  inset-block: 0;
+  min-width: 7px;
+  border-radius: inherit;
+}
+.week-day__chevron {
+  font-size: 0.8rem;
+  text-align: center;
+  opacity: 0.8;
+}
+.week-day__panel {
+  overflow: hidden;
+}
+
+/* ---------- Detalle del día ---------- */
+.week-detail {
+  padding: 2px 8px 10px;
+}
+.week-detail__label {
+  margin: 0 0 var(--space-2);
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+/* Aquí la primera hora no es "ahora": sin resaltar. */
+.week-detail .hour:first-child {
+  background: var(--glass-chip);
+  color: inherit;
+  text-shadow: inherit;
+}
+.week-detail .hour:first-child .hour__rain {
+  color: #9fdcff;
+}
+.week-detail__data {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2) 6px;
+  margin: 10px 0 0;
+}
+.week-detail__data dt {
+  font-size: 0.7rem;
+  opacity: 0.88;
+  white-space: nowrap;
+}
+.week-detail__data dd {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Móviles muy estrechos: más sitio para la barra de temperatura. */
+@media (max-width: 359px) {
+  .week__cols,
+  .week-day__btn {
+    grid-template-columns: 4.8rem 2rem 1.8rem minmax(0, 1fr) 1.8rem;
+    gap: 5px;
+  }
+  .week-day__name {
+    font-size: 0.88rem;
+  }
+  .week-day__chevron {
+    display: none;
+  }
+}
