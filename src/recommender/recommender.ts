@@ -71,6 +71,8 @@ export interface Recomendacion {
   emoji: string;
   categoria: Categoria;
   prioridad: Prioridad;
+  /** Otras prendas que hacen el mismo papel: eliges una, no se suman. */
+  alternativas?: string[];
   /** Explicación corta para la interfaz: "70 % de lluvia a las 18:00". */
   motivo: string;
 }
@@ -113,10 +115,14 @@ export interface ResultadoRecomendacion {
   tiempo: string;
 }
 
+export type Manga = 'corta' | 'larga' | 'enguatada';
+
 /** Qué ponerte, prenda a prenda. `null` = esa capa no hace falta. */
 export interface Conjunto {
   /** Lo que va pegado al cuerpo: "camiseta de manga corta", "camiseta térmica"… */
   parteArriba: string;
+  /** Manga de la prenda interior. 'enguatada' = manga larga afelpada por dentro, para mucho frío. */
+  manga: Manga;
   /** Jersey, sudadera, forro polar… */
   capaMedia: string | null;
   /** Chaqueta, cazadora, chaquetón, plumas, chubasquero… */
@@ -241,46 +247,51 @@ function nivelPorSensacion(t: number): number {
 
 const ROPA_POR_NIVEL: Record<number, Omit<Recomendacion, 'motivo'>[]> = {
   0: [
-    { id: 'camiseta-ligera', nombre: 'Camiseta ligera o de tirantes', emoji: '👕', categoria: 'ropa', prioridad: 'imprescindible' },
+    { id: 'camiseta-ligera', nombre: 'Camiseta ligera de manga corta', emoji: '👕', categoria: 'ropa', prioridad: 'imprescindible', alternativas: ['Tirantes', 'Camisa de lino', 'Polo'] },
     { id: 'pantalon-corto', nombre: 'Pantalón corto, falda o vestido', emoji: '🩳', categoria: 'ropa', prioridad: 'recomendado' },
     { id: 'calzado-transpirable', nombre: 'Calzado transpirable o sandalias', emoji: '🩴', categoria: 'calzado', prioridad: 'recomendado' },
   ],
   1: [
-    { id: 'camiseta', nombre: 'Camiseta de manga corta', emoji: '👕', categoria: 'ropa', prioridad: 'imprescindible' },
+    { id: 'camiseta', nombre: 'Camiseta de manga corta', emoji: '👕', categoria: 'ropa', prioridad: 'imprescindible', alternativas: ['Polo', 'Camisa de manga corta', 'Blusa'] },
     { id: 'pantalon-ligero', nombre: 'Pantalón ligero o corto', emoji: '👖', categoria: 'ropa', prioridad: 'recomendado' },
     { id: 'zapatillas', nombre: 'Zapatillas', emoji: '👟', categoria: 'calzado', prioridad: 'recomendado' },
   ],
   2: [
-    { id: 'manga-larga', nombre: 'Camiseta de manga larga o camisa', emoji: '👔', categoria: 'ropa', prioridad: 'imprescindible' },
-    { id: 'chaqueta-fina', nombre: 'Chaqueta fina o sudadera', emoji: '🧥', categoria: 'ropa', prioridad: 'recomendado' },
-    { id: 'pantalon-largo', nombre: 'Pantalón largo', emoji: '👖', categoria: 'ropa', prioridad: 'recomendado' },
+    { id: 'manga-larga', nombre: 'Camiseta de manga larga', emoji: '👕', categoria: 'ropa', prioridad: 'imprescindible', alternativas: ['Camisa', 'Blusa'] },
+    { id: 'chaqueta-fina', nombre: 'Chaqueta fina', emoji: '🧥', categoria: 'ropa', prioridad: 'recomendado', alternativas: ['Jersey fino', 'Cárdigan', 'Sudadera ligera', 'Americana'] },
+    { id: 'pantalon-largo', nombre: 'Pantalón largo', emoji: '👖', categoria: 'ropa', prioridad: 'recomendado', alternativas: ['Vaquero', 'Chino'] },
     { id: 'zapatillas', nombre: 'Zapatillas', emoji: '👟', categoria: 'calzado', prioridad: 'recomendado' },
   ],
   3: [
-    { id: 'jersey', nombre: 'Jersey o sudadera', emoji: '🧶', categoria: 'ropa', prioridad: 'imprescindible' },
-    { id: 'chaqueta-entretiempo', nombre: 'Chaqueta de entretiempo', emoji: '🧥', categoria: 'ropa', prioridad: 'imprescindible' },
-    { id: 'pantalon-largo', nombre: 'Pantalón largo', emoji: '👖', categoria: 'ropa', prioridad: 'recomendado' },
+    { id: 'manga-larga', nombre: 'Camiseta de manga larga', emoji: '👕', categoria: 'ropa', prioridad: 'imprescindible', alternativas: ['Camisa'] },
+    { id: 'jersey', nombre: 'Jersey de punto', emoji: '🧶', categoria: 'ropa', prioridad: 'imprescindible', alternativas: ['Sudadera lisa', 'Cárdigan', 'Jersey de pico'] },
+    { id: 'chaqueta-entretiempo', nombre: 'Chaqueta de entretiempo', emoji: '🧥', categoria: 'ropa', prioridad: 'imprescindible', alternativas: ['Cazadora', 'Gabardina', 'Chaleco acolchado'] },
+    { id: 'pantalon-largo', nombre: 'Pantalón largo', emoji: '👖', categoria: 'ropa', prioridad: 'recomendado', alternativas: ['Vaquero', 'Chino'] },
     { id: 'calzado-cerrado', nombre: 'Calzado cerrado', emoji: '👞', categoria: 'calzado', prioridad: 'recomendado' },
   ],
   4: [
-    { id: 'jersey', nombre: 'Jersey grueso', emoji: '🧶', categoria: 'ropa', prioridad: 'imprescindible' },
-    { id: 'abrigo', nombre: 'Abrigo', emoji: '🧥', categoria: 'ropa', prioridad: 'imprescindible' },
-    { id: 'pantalon-largo', nombre: 'Pantalón largo', emoji: '👖', categoria: 'ropa', prioridad: 'recomendado' },
+    { id: 'manga-larga', nombre: 'Camiseta de manga larga', emoji: '👕', categoria: 'ropa', prioridad: 'imprescindible', alternativas: ['Camisa gruesa'] },
+    { id: 'jersey', nombre: 'Jersey grueso', emoji: '🧶', categoria: 'ropa', prioridad: 'imprescindible', alternativas: ['Jersey de cuello alto', 'Sudadera gruesa'] },
+    { id: 'abrigo', nombre: 'Abrigo', emoji: '🧥', categoria: 'ropa', prioridad: 'imprescindible', alternativas: ['Chaquetón', 'Parka'] },
+    { id: 'pantalon-largo', nombre: 'Pantalón largo', emoji: '👖', categoria: 'ropa', prioridad: 'recomendado', alternativas: ['Vaquero', 'Pantalón de pana'] },
     { id: 'bufanda', nombre: 'Bufanda', emoji: '🧣', categoria: 'accesorio', prioridad: 'opcional' },
-    { id: 'calzado-cerrado', nombre: 'Calzado cerrado', emoji: '👞', categoria: 'calzado', prioridad: 'recomendado' },
+    { id: 'calzado-cerrado', nombre: 'Calzado cerrado', emoji: '👞', categoria: 'calzado', prioridad: 'recomendado', alternativas: ['Botines'] },
   ],
   5: [
-    { id: 'abrigo-invierno', nombre: 'Abrigo de invierno o plumas', emoji: '🧥', categoria: 'ropa', prioridad: 'imprescindible' },
-    { id: 'jersey', nombre: 'Jersey grueso', emoji: '🧶', categoria: 'ropa', prioridad: 'imprescindible' },
+    { id: 'capa-termica', nombre: 'Camiseta enguatada', emoji: '👕', categoria: 'ropa', prioridad: 'imprescindible', alternativas: ['Camiseta térmica'] },
+    { id: 'jersey', nombre: 'Jersey grueso', emoji: '🧶', categoria: 'ropa', prioridad: 'imprescindible', alternativas: ['Jersey de cuello alto', 'Jersey de lana', 'Sudadera forrada'] },
+    { id: 'abrigo-invierno', nombre: 'Abrigo de invierno o plumas', emoji: '🧥', categoria: 'ropa', prioridad: 'imprescindible', alternativas: ['Parka forrada'] },
+    { id: 'pantalon-largo', nombre: 'Pantalón grueso', emoji: '👖', categoria: 'ropa', prioridad: 'recomendado', alternativas: ['Pantalón de pana', 'Vaquero forrado'] },
     { id: 'bufanda', nombre: 'Bufanda', emoji: '🧣', categoria: 'accesorio', prioridad: 'recomendado' },
     { id: 'guantes', nombre: 'Guantes', emoji: '🧤', categoria: 'accesorio', prioridad: 'recomendado' },
     { id: 'gorro', nombre: 'Gorro', emoji: '🧢', categoria: 'accesorio', prioridad: 'opcional' },
     { id: 'botas', nombre: 'Botas o calzado abrigado', emoji: '🥾', categoria: 'calzado', prioridad: 'recomendado' },
   ],
   6: [
-    { id: 'capa-termica', nombre: 'Camiseta térmica debajo', emoji: '🩱', categoria: 'ropa', prioridad: 'imprescindible' },
+    { id: 'capa-termica', nombre: 'Camiseta térmica enguatada', emoji: '👕', categoria: 'ropa', prioridad: 'imprescindible' },
+    { id: 'jersey', nombre: 'Jersey grueso de lana', emoji: '🧶', categoria: 'ropa', prioridad: 'imprescindible', alternativas: ['Jersey de cuello alto', 'Forro polar'] },
     { id: 'abrigo-invierno', nombre: 'Plumas o abrigo muy abrigado', emoji: '🧥', categoria: 'ropa', prioridad: 'imprescindible' },
-    { id: 'jersey', nombre: 'Jersey grueso o forro polar', emoji: '🧶', categoria: 'ropa', prioridad: 'imprescindible' },
+    { id: 'pantalon-largo', nombre: 'Pantalón grueso con mallas debajo', emoji: '👖', categoria: 'ropa', prioridad: 'recomendado' },
     { id: 'bufanda', nombre: 'Bufanda o braga de cuello', emoji: '🧣', categoria: 'accesorio', prioridad: 'imprescindible' },
     { id: 'guantes', nombre: 'Guantes', emoji: '🧤', categoria: 'accesorio', prioridad: 'imprescindible' },
     { id: 'gorro', nombre: 'Gorro', emoji: '🧢', categoria: 'accesorio', prioridad: 'imprescindible' },
@@ -365,13 +376,16 @@ export function recomendar(
       prioridad: 'recomendado',
       motivo: `La sensación cambia ${es(redondear(oscilacion))} °C: de ${es(resumen.sensacionMin)} °C a ${es(resumen.sensacionMax)} °C a las ${hhmm(horaCalida.time)}`,
     });
+    // Si luego hace calor, debajo va manga corta en vez de larga: es lo que te quedará puesto.
     if (nivelCalido <= 1) {
+      quitar('manga-larga');
+      quitar('capa-termica');
       poner({
         id: 'camiseta',
         nombre: deportivo ? 'Camiseta técnica de manga corta debajo' : 'Camiseta de manga corta debajo',
         emoji: deportivo ? '🎽' : '👕',
         categoria: 'ropa',
-        prioridad: 'recomendado',
+        prioridad: 'imprescindible',
         motivo: `A las ${hhmm(horaCalida.time)} la sensación sube a ${es(resumen.sensacionMax)} °C`,
       });
     }
@@ -574,13 +588,13 @@ function construirTitular(
 
 /** [SUPOSICIÓN] Prendas por nivel de abrigo (0 mucho calor … 6 frío extremo). */
 const CAPAS: Record<number, Omit<Conjunto, 'complementos' | 'tejidos'>> = {
-  0: { parteArriba: 'una camiseta de tirantes o de manga corta muy fina', capaMedia: null, capaExterior: null, parteAbajo: 'pantalón corto, falda o vestido', calzado: 'sandalias o zapatillas transpirables' },
-  1: { parteArriba: 'una camiseta de manga corta', capaMedia: null, capaExterior: null, parteAbajo: 'un pantalón ligero o corto', calzado: 'zapatillas' },
-  2: { parteArriba: 'una camiseta de manga larga o una camisa', capaMedia: null, capaExterior: 'una chaqueta fina (vaquera o cazadora ligera)', parteAbajo: 'un pantalón largo, vaquero o chino', calzado: 'zapatillas' },
-  3: { parteArriba: 'una camiseta de manga larga', capaMedia: 'un jersey fino o una sudadera', capaExterior: 'una chaqueta de entretiempo o cazadora', parteAbajo: 'un vaquero o pantalón largo', calzado: 'calzado cerrado' },
-  4: { parteArriba: 'una camiseta de manga larga', capaMedia: 'un jersey grueso', capaExterior: 'un chaquetón o abrigo', parteAbajo: 'un pantalón largo grueso', calzado: 'botines o calzado cerrado' },
-  5: { parteArriba: 'una camiseta térmica o de manga larga', capaMedia: 'un jersey grueso o forro polar', capaExterior: 'un plumas o chaquetón de invierno', parteAbajo: 'un pantalón grueso (o mallas debajo si te quedas quieto)', calzado: 'botas' },
-  6: { parteArriba: 'una camiseta térmica', capaMedia: 'un forro polar y un jersey grueso', capaExterior: 'un plumas largo', parteAbajo: 'mallas térmicas debajo del pantalón', calzado: 'botas abrigadas' },
+  0: { parteArriba: 'una camiseta de tirantes o de manga corta muy fina', manga: 'corta', capaMedia: null, capaExterior: null, parteAbajo: 'pantalón corto, falda o vestido', calzado: 'sandalias o zapatillas transpirables' },
+  1: { parteArriba: 'una camiseta de manga corta', manga: 'corta', capaMedia: null, capaExterior: null, parteAbajo: 'un pantalón ligero o corto', calzado: 'zapatillas' },
+  2: { parteArriba: 'una camiseta de manga larga o una camisa', manga: 'larga', capaMedia: null, capaExterior: 'una chaqueta fina (vaquera o cazadora ligera)', parteAbajo: 'un pantalón largo, vaquero o chino', calzado: 'zapatillas' },
+  3: { parteArriba: 'una camiseta de manga larga', manga: 'larga', capaMedia: 'un jersey fino o una sudadera', capaExterior: 'una chaqueta de entretiempo o cazadora', parteAbajo: 'un vaquero o pantalón largo', calzado: 'calzado cerrado' },
+  4: { parteArriba: 'una camiseta de manga larga', manga: 'larga', capaMedia: 'un jersey grueso', capaExterior: 'un chaquetón o abrigo', parteAbajo: 'un pantalón largo grueso', calzado: 'botines o calzado cerrado' },
+  5: { parteArriba: 'una camiseta enguatada', manga: 'enguatada', capaMedia: 'un jersey grueso o forro polar', capaExterior: 'un plumas o chaquetón de invierno', parteAbajo: 'un pantalón grueso (o mallas debajo si te quedas quieto)', calzado: 'botas' },
+  6: { parteArriba: 'una camiseta térmica enguatada', manga: 'enguatada', capaMedia: 'un forro polar y un jersey grueso', capaExterior: 'un plumas largo', parteAbajo: 'mallas térmicas debajo del pantalón', calzado: 'botas abrigadas' },
 };
 
 const SENSACION = ['mucho calor', 'calor', 'una temperatura agradable', 'fresco', 'frío', 'mucho frío', 'un frío extremo'];
@@ -623,6 +637,10 @@ function describirConjunto(c: ContextoConjunto): { conjunto: Conjunto; descripci
   const r = c.resumen;
   let capaExterior = base.capaExterior;
   let calzado = base.calzado;
+  let { parteArriba, manga } = base;
+  if (c.oscilacion >= UMBRALES.oscilacionCapas && c.nivelCalido <= 1 && c.nivel > c.nivelCalido) {
+    ({ parteArriba, manga } = capas[1]);
+  }
 
   // Lluvia y viento cambian la capa de fuera.
   if (c.impermeable) {
@@ -648,7 +666,7 @@ function describirConjunto(c: ContextoConjunto): { conjunto: Conjunto; descripci
   }
 
   const complementos = c.complementos.map((x) => x.nombre.charAt(0).toLowerCase() + x.nombre.slice(1));
-  const conjunto: Conjunto = { ...base, capaExterior, calzado, complementos, tejidos };
+  const conjunto: Conjunto = { ...base, parteArriba, manga, capaExterior, calzado, complementos, tejidos };
 
   // --- Texto -----------------------------------------------------------------
   const frases: string[] = [];

@@ -245,7 +245,10 @@ export function WhatToWear({ hourly, now }: Props) {
                       <span className="wtw-item__emoji" aria-hidden>
                         {r.emoji}
                       </span>
-                      <span className="wtw-item__nombre">{r.nombre}</span>
+                      <span className="wtw-item__nombre">
+                        {r.nombre}
+                        {r.alternativas && <span className="wtw-item__alt">o {r.alternativas.join(' · ').toLowerCase()}</span>}
+                      </span>
                       {r.prioridad === 'imprescindible' && <span className="wtw-item__tag">Imprescindible</span>}
                       {r.prioridad === 'opcional' && <span className="wtw-item__tag wtw-item__tag--soft">Por si acaso</span>}
                     </motion.button>
